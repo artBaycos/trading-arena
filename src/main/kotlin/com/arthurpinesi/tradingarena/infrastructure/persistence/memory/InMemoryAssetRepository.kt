@@ -27,4 +27,5 @@ class InMemoryAssetRepository : AssetRepository {
     override fun findAll(): List<Asset> {
         return assets.values.toList()
     }
+
 }
