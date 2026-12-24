@@ -30,8 +30,11 @@ class Position(
             "Price must be positive"
         }
 
-        val newQuantity = this.quantity + quantity
-        val newCost = acquisitionCost + quantity.multiply(price)
+        val newQuantity = this.quantity.add(quantity)
+
+        val newCost = acquisitionCost.add(
+            quantity.multiply(price)
+        )
 
         averagePrice = newCost.divide(
             newQuantity,
@@ -55,38 +58,44 @@ class Position(
             "Price must be positive"
         }
 
-        require(quantity <= this.quantity) {
-            "Insufficient asset quantity"
+        require(this.quantity >= quantity) {
+            "Insufficient quantity"
         }
 
-        val soldCost = if (quantity.compareTo(this.quantity) == 0) {
-            acquisitionCost
-        } else {
-            acquisitionCost.multiply(quantity)
-                .divide(this.quantity, MathContext.DECIMAL128)
-        }
+        val soldCost =
+            if (this.quantity.compareTo(quantity) == 0) {
+                acquisitionCost
+            } else {
+                acquisitionCost.multiply(quantity)
+                    .divide(
+                        this.quantity,
+                        MathContext.DECIMAL128
+                    )
+            }
 
-        val profit = quantity.multiply(price) - soldCost
+        val profit = quantity.multiply(price)
+            .subtract(soldCost)
 
-        realizedProfit += profit
-        acquisitionCost -= soldCost
-        this.quantity -= quantity
+        realizedProfit = realizedProfit.add(profit)
 
-        averagePrice = if (this.quantity.signum() == 0) {
-            BigDecimal.ZERO
-        } else {
-            acquisitionCost.divide(
-                this.quantity,
-                MathContext.DECIMAL128
-            )
-        }
+        acquisitionCost = acquisitionCost.subtract(soldCost)
+
+        this.quantity = this.quantity.subtract(quantity)
+
+        averagePrice =
+            if (isClosed()) {
+                BigDecimal.ZERO
+            } else {
+                acquisitionCost.divide(
+                    this.quantity,
+                    MathContext.DECIMAL128
+                )
+            }
 
         return profit
     }
 
-    fun totalCost(): BigDecimal {
-        return acquisitionCost
-    }
+    fun totalCost(): BigDecimal = acquisitionCost
 
     fun marketValue(price: BigDecimal): BigDecimal {
         require(price > BigDecimal.ZERO) {
@@ -97,10 +106,65 @@ class Position(
     }
 
     fun unrealizedProfit(price: BigDecimal): BigDecimal {
-        return marketValue(price) - totalCost()
+        return marketValue(price).subtract(acquisitionCost)
     }
 
     fun isClosed(): Boolean {
-        return quantity.signum() == 0
+        return quantity.compareTo(BigDecimal.ZERO) == 0
+    }
+
+    companion object {
+
+        fun restore(
+            id: UUID,
+            portfolioId: UUID,
+            assetId: UUID,
+            quantity: BigDecimal,
+            averagePrice: BigDecimal,
+            acquisitionCost: BigDecimal,
+            realizedProfit: BigDecimal
+        ): Position {
+
+            require(quantity >= BigDecimal.ZERO) {
+                "Quantity cannot be negative"
+            }
+
+            require(averagePrice >= BigDecimal.ZERO) {
+                "Average price cannot be negative"
+            }
+
+            require(acquisitionCost >= BigDecimal.ZERO) {
+                "Acquisition cost cannot be negative"
+            }
+
+            if (quantity.signum() == 0) {
+                require(averagePrice.signum() == 0)
+                require(acquisitionCost.signum() == 0)
+            } else {
+                require(acquisitionCost.signum() > 0)
+
+                val expectedAverage = acquisitionCost.divide(
+                    quantity,
+                    MathContext.DECIMAL128
+                )
+
+                require(
+                    averagePrice.compareTo(expectedAverage) == 0
+                ) {
+                    "Average price does not match acquisition cost"
+                }
+            }
+
+            return Position(
+                id = id,
+                portfolioId = portfolioId,
+                assetId = assetId
+            ).apply {
+                this.quantity = quantity
+                this.averagePrice = averagePrice
+                this.acquisitionCost = acquisitionCost
+                this.realizedProfit = realizedProfit
+            }
+        }
     }
 }

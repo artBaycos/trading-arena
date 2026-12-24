@@ -40,7 +40,7 @@ dependencies {
 
     runtimeOnly("org.postgresql:postgresql")
 
-    testRuntimeOnly("com.h2database:h2")
+    //testRuntimeOnly("com.h2database:h2")
 
     extra["testcontainers.version"] = "1.21.4"
 
