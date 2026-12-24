@@ -29,6 +29,9 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.testcontainers:junit-jupiter")
+    testImplementation("org.testcontainers:postgresql")
 
     // Database
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -39,6 +42,8 @@ dependencies {
 
     testRuntimeOnly("com.h2database:h2")
 
+    extra["testcontainers.version"] = "1.21.4"
+
 
 }
 
@@ -48,9 +53,11 @@ kotlin {
 
 tasks.test {
     useJUnitPlatform()
+
+    systemProperty("api.version", "1.44")
+
     finalizedBy(tasks.jacocoTestReport)
 }
-
 tasks.jacocoTestReport {
     dependsOn(tasks.test)
 

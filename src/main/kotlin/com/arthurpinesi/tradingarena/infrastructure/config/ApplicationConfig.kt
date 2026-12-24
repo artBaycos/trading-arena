@@ -6,13 +6,10 @@ import com.arthurpinesi.tradingarena.infrastructure.persistence.memory.*
 import com.arthurpinesi.tradingarena.infrastructure.market.SimulatedMarketDataProvider
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Profile
 
 @Configuration
 class ApplicationConfig {
-
-    @Bean
-    fun assetRepository(): AssetRepository =
-        InMemoryAssetRepository()
 
     @Bean
     fun portfolioRepository(): PortfolioRepository =
@@ -42,7 +39,18 @@ class ApplicationConfig {
             tradeRepository,
             marketDataProvider
         )
+    
     @Bean
+    @Profile("!postgres")
     fun agentRepository(): AgentRepository =
         InMemoryAgentRepository()
+
+    @Bean
+    @Profile("!postgres")
+    fun assetRepository(): AssetRepository =
+        InMemoryAssetRepository()
 }
+
+
+
+

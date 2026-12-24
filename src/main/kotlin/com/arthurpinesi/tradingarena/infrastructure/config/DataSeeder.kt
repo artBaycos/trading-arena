@@ -24,8 +24,8 @@ class DataSeeder(
 
         if (agentRepository.findAll().isEmpty()) {
 
-            createAgent("Kaori")
-            createAgent("Muse")
+            initializeAgent("Kaori")
+            initializeAgent("Muse")
         }
 
         createAsset("Bitcoin", "BTC", "90000.00")
@@ -83,5 +83,21 @@ class DataSeeder(
         }
 
         logger.info("Asset initialized: {}", ticker)
+    }
+    private fun initializeAgent(name: String) {
+
+        val agent = agentRepository.findAll()
+            .firstOrNull { it.name == name }
+            ?: agentRepository.save(Agent(name = name))
+
+        if (portfolioRepository.findByAgentId(agent.id) == null) {
+
+            portfolioRepository.save(
+                Portfolio(
+                    agentId = agent.id,
+                    initialBalance = BigDecimal("1000.00")
+                )
+            )
+        }
     }
 }
