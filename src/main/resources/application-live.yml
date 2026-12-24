@@ -1,0 +1,9 @@
+arena:
+  market:
+    base-url: https://api.binance.com
+    refresh-ms: 30000
+    max-age-seconds: 90
+
+logging:
+  level:
+    com.arthurpinesi.tradingarena.infrastructure.market: DEBUG

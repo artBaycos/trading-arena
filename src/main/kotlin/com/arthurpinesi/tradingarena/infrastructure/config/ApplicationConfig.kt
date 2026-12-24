@@ -26,9 +26,6 @@ class ApplicationConfig {
     fun tradeRepository(): TradeRepository =
         InMemoryTradeRepository()
 
-    @Bean
-    fun marketDataProvider(): SimulatedMarketDataProvider =
-        SimulatedMarketDataProvider()
 
     @Bean
     fun tradeService(

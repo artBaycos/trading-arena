@@ -3,6 +3,7 @@ package com.arthurpinesi.tradingarena.infrastructure.config
 import com.arthurpinesi.tradingarena.application.port.out.*
 import com.arthurpinesi.tradingarena.domain.*
 import com.arthurpinesi.tradingarena.infrastructure.market.SimulatedMarketDataProvider
+import com.arthurpinesi.tradingarena.infrastructure.market.binance.BinanceMarketDataProvider
 import org.slf4j.LoggerFactory
 import org.springframework.boot.CommandLineRunner
 import org.springframework.stereotype.Component
@@ -13,7 +14,7 @@ class DataSeeder(
     private val agentRepository: AgentRepository,
     private val portfolioRepository: PortfolioRepository,
     private val assetRepository: AssetRepository,
-    private val marketDataProvider: SimulatedMarketDataProvider
+    private val marketDataProvider: MarketDataProvider
 ) : CommandLineRunner {
 
     private val logger =
@@ -21,17 +22,18 @@ class DataSeeder(
 
     override fun run(vararg args: String) {
 
-        if (agentRepository.findAll().isNotEmpty()) {
-            return
+        if (agentRepository.findAll().isEmpty()) {
+
+            createAgent("Kaori")
+            createAgent("Muse")
         }
-
-        logger.info("Initializing Trading Arena")
-
-        createAgent("Kaori")
-        createAgent("Muse")
 
         createAsset("Bitcoin", "BTC", "90000.00")
         createAsset("Ethereum", "ETH", "3500.00")
+
+        if (marketDataProvider is BinanceMarketDataProvider) {
+            marketDataProvider.refreshQuotes()
+        }
 
         logger.info("Trading Arena initialized")
     }
@@ -50,9 +52,8 @@ class DataSeeder(
         )
 
         logger.info(
-            "Agent created: {} | Portfolio: {} | Balance: {}",
+            "Agent created: {} | Balance: {}",
             agent.name,
-            portfolio.id,
             portfolio.balance
         )
     }
@@ -60,25 +61,27 @@ class DataSeeder(
     private fun createAsset(
         name: String,
         ticker: String,
-        price: String
+        simulatedPrice: String
     ) {
 
-        val asset = assetRepository.save(
-            Asset(
-                name = name,
-                ticker = ticker
+        val asset = assetRepository.findByTicker(ticker)
+            ?: assetRepository.save(
+                Asset(
+                    name = name,
+                    ticker = ticker
+                )
             )
-        )
 
-        marketDataProvider.updatePrice(
-            asset.id,
-            BigDecimal(price)
-        )
+        if (
+            marketDataProvider
+                    is SimulatedMarketDataProvider
+        ) {
+            marketDataProvider.updatePrice(
+                asset.id,
+                BigDecimal(simulatedPrice)
+            )
+        }
 
-        logger.info(
-            "Asset created: {} | Simulated price: {}",
-            ticker,
-            price
-        )
+        logger.info("Asset initialized: {}", ticker)
     }
 }
