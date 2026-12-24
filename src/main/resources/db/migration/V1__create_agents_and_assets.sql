@@ -1,0 +1,10 @@
+CREATE TABLE agents (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE assets (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    ticker VARCHAR(20) NOT NULL UNIQUE
+);
