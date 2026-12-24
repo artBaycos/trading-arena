@@ -20,11 +20,12 @@ class TradeServiceTest {
     private val marketDataProvider = FakeMarketDataProvider()
 
     private val service = TradeService(
-        assetRepository,
-        portfolioRepository,
-        positionRepository,
-        tradeRepository,
-        marketDataProvider
+        assetRepository = assetRepository,
+        portfolioRepository = portfolioRepository,
+        positionRepository = positionRepository,
+        tradeRepository = tradeRepository,
+        marketDataProvider = marketDataProvider,
+        transactionExecutor = InMemoryTransactionExecutor()
     )
 
     private val asset = Asset(
@@ -33,33 +34,34 @@ class TradeServiceTest {
     )
 
     private val portfolio = Portfolio(
-        agentId = UUID.randomUUID()
+        agentId = UUID.randomUUID(),
+        initialBalance = BigDecimal("1000.00")
     )
 
     @BeforeTest
     fun setup() {
         assetRepository.save(asset)
         portfolioRepository.save(portfolio)
-        setPrice("100")
+
+        updatePrice("100.00")
     }
 
-    private fun setPrice(price: String) {
-        val amount = BigDecimal(price)
+    private fun updatePrice(price: String) {
+
+        val value = BigDecimal(price)
 
         marketDataProvider.setQuote(
             MarketQuote(
                 assetId = asset.id,
-                price = amount,
-                high = amount,
-                low = amount,
+                price = value,
+                high = value,
+                low = value,
                 timestamp = Instant.now()
             )
         )
     }
 
-    private fun command(
-        quantity: String
-    ): TradeCommand {
+    private fun command(quantity: String): TradeCommand {
         return TradeCommand(
             portfolioId = portfolio.id,
             assetId = asset.id,
@@ -67,7 +69,22 @@ class TradeServiceTest {
         )
     }
 
-    private fun assertAmount(
+    private fun currentPortfolio(): Portfolio {
+        return assertNotNull(
+            portfolioRepository.findById(portfolio.id)
+        )
+    }
+
+    private fun currentPosition(): Position {
+        return assertNotNull(
+            positionRepository.findByPortfolioIdAndAssetId(
+                portfolio.id,
+                asset.id
+            )
+        )
+    }
+
+    private fun assertDecimal(
         expected: String,
         actual: BigDecimal
     ) {
@@ -78,255 +95,333 @@ class TradeServiceTest {
         )
     }
 
-    private fun getPosition(): Position {
-        return assertNotNull(
-            positionRepository.findByPortfolioIdAndAssetId(
-                portfolio.id,
-                asset.id
-            )
-        )
-    }
-
-    // BUY
-
     @Test
-    fun `should execute buy successfully`() {
-        val trade = service.buy(command("5"))
+    fun `should execute buy order`() {
+
+        val trade = service.buy(command("2"))
 
         assertEquals(TradeSide.BUY, trade.side)
 
-        assertAmount("500", portfolio.balance)
-        assertAmount("5", getPosition().quantity)
-        assertAmount("100", getPosition().averagePrice)
-        assertAmount("500", trade.totalAmount)
+        assertDecimal("2", trade.quantity)
+        assertDecimal("100", trade.price)
+        assertDecimal("200", trade.totalAmount)
+        assertDecimal("800", currentPortfolio().balance)
+        assertDecimal("2", currentPosition().quantity)
+        assertDecimal("100", currentPosition().averagePrice)
+        assertDecimal("0", trade.realizedProfit)
 
         assertEquals(1, tradeRepository.findAll().size)
     }
 
     @Test
     fun `should reject buy with insufficient balance`() {
-        assertFailsWith<IllegalArgumentException> {
+
+        val exception = assertFailsWith<IllegalArgumentException> {
             service.buy(command("11"))
         }
 
-        assertAmount("1000", portfolio.balance)
+        assertEquals(
+            "Insufficient balance",
+            exception.message
+        )
 
-        assertTrue(
-            positionRepository
-                .findAllByPortfolioId(portfolio.id)
-                .isEmpty()
+        assertDecimal("1000", currentPortfolio().balance)
+
+        assertNull(
+            positionRepository.findByPortfolioIdAndAssetId(
+                portfolio.id,
+                asset.id
+            )
         )
 
         assertTrue(tradeRepository.findAll().isEmpty())
     }
 
     @Test
-    fun `should allow spending entire balance`() {
+    fun `should allow buy using entire balance`() {
+
         service.buy(command("10"))
 
-        assertAmount("0", portfolio.balance)
-        assertAmount("10", getPosition().quantity)
-    }
-
-    @Test
-    fun `should reuse existing position`() {
-        service.buy(command("2"))
-        service.buy(command("3"))
-
-        assertAmount("5", getPosition().quantity)
-        assertAmount("500", portfolio.balance)
-
-        assertEquals(
-            1,
-            positionRepository
-                .findAllByPortfolioId(portfolio.id)
-                .size
-        )
-
-        assertEquals(2, tradeRepository.findAll().size)
-    }
-
-    @Test
-    fun `should recalculate average price after buy`() {
-        service.buy(command("2"))
-
-        setPrice("150")
-
-        service.buy(command("2"))
-
-        assertAmount("4", getPosition().quantity)
-        assertAmount("125", getPosition().averagePrice)
-        assertAmount("500", portfolio.balance)
-    }
-
-    // SELL
-
-    @Test
-    fun `should execute sell with profit`() {
-        service.buy(command("5"))
-
-        setPrice("120")
-
-        val trade = service.sell(command("2"))
-
-        assertEquals(TradeSide.SELL, trade.side)
-
-        assertAmount("740", portfolio.balance)
-        assertAmount("3", getPosition().quantity)
-        assertAmount("40", trade.realizedProfit)
-        assertAmount("40", getPosition().realizedProfit)
-
-        assertEquals(2, tradeRepository.findAll().size)
-    }
-
-    @Test
-    fun `should execute sell with loss`() {
-        service.buy(command("5"))
-
-        setPrice("80")
-
-        val trade = service.sell(command("2"))
-
-        assertAmount("660", portfolio.balance)
-        assertAmount("-40", trade.realizedProfit)
-        assertAmount("3", getPosition().quantity)
-    }
-
-    @Test
-    fun `should reject sell without position`() {
-        assertFailsWith<IllegalArgumentException> {
-            service.sell(command("1"))
-        }
-
-        assertAmount("1000", portfolio.balance)
-        assertTrue(tradeRepository.findAll().isEmpty())
-    }
-
-    @Test
-    fun `should reject sell with insufficient quantity`() {
-        service.buy(command("2"))
-
-        assertFailsWith<IllegalArgumentException> {
-            service.sell(command("3"))
-        }
-
-        assertAmount("2", getPosition().quantity)
-        assertAmount("800", portfolio.balance)
+        assertDecimal("0", currentPortfolio().balance)
+        assertDecimal("10", currentPosition().quantity)
 
         assertEquals(1, tradeRepository.findAll().size)
     }
 
     @Test
-    fun `should close position after selling everything`() {
-        service.buy(command("5"))
+    fun `should reuse existing position`() {
 
-        setPrice("120")
+        service.buy(command("2"))
 
-        service.sell(command("5"))
+        val originalPositionId = currentPosition().id
 
-        assertTrue(getPosition().isClosed())
-        assertAmount("1100", portfolio.balance)
-        assertAmount("100", getPosition().realizedProfit)
+        service.buy(command("3"))
+
+        val position = currentPosition()
+
+        assertEquals(originalPositionId, position.id)
+
+        assertDecimal("5", position.quantity)
+        assertDecimal("500", currentPortfolio().balance)
+
+        assertEquals(
+            1,
+            positionRepository.findAllByPortfolioId(
+                portfolio.id
+            ).size
+        )
+
+        assertEquals(2, tradeRepository.findAll().size)
     }
 
-    // VALIDATION
+    @Test
+    fun `should calculate weighted average price`() {
+
+        service.buy(command("2"))
+
+        updatePrice("200")
+
+        service.buy(command("2"))
+
+        val position = currentPosition()
+
+        assertDecimal("4", position.quantity)
+        assertDecimal("150", position.averagePrice)
+        assertDecimal("600", position.totalCost())
+        assertDecimal("400", currentPortfolio().balance)
+    }
+
+    @Test
+    fun `should execute sell order with profit`() {
+
+        service.buy(command("5"))
+
+        updatePrice("150")
+
+        val trade = service.sell(command("2"))
+
+        assertEquals(TradeSide.SELL, trade.side)
+
+        assertDecimal("2", trade.quantity)
+        assertDecimal("150", trade.price)
+        assertDecimal("300", trade.totalAmount)
+        assertDecimal("100", trade.realizedProfit)
+
+        assertDecimal("800", currentPortfolio().balance)
+        assertDecimal("3", currentPosition().quantity)
+        assertDecimal("100", currentPosition().averagePrice)
+        assertDecimal("100", currentPosition().realizedProfit)
+
+        assertEquals(2, tradeRepository.findAll().size)
+    }
+
+    @Test
+    fun `should execute sell order with loss`() {
+
+        service.buy(command("5"))
+
+        updatePrice("80")
+
+        val trade = service.sell(command("2"))
+
+        assertEquals(TradeSide.SELL, trade.side)
+
+        assertDecimal("-40", trade.realizedProfit)
+        assertDecimal("660", currentPortfolio().balance)
+        assertDecimal("3", currentPosition().quantity)
+        assertDecimal("-40", currentPosition().realizedProfit)
+    }
+
+    @Test
+    fun `should reject sell without position`() {
+
+        val exception = assertFailsWith<IllegalArgumentException> {
+            service.sell(command("1"))
+        }
+
+        assertEquals("Position not found", exception.message)
+
+        assertDecimal("1000", currentPortfolio().balance)
+
+        assertTrue(tradeRepository.findAll().isEmpty())
+    }
+
+    @Test
+    fun `should reject sell with insufficient quantity`() {
+
+        service.buy(command("2"))
+
+        val exception = assertFailsWith<IllegalArgumentException> {
+            service.sell(command("3"))
+        }
+
+        assertEquals("Insufficient quantity", exception.message)
+
+        assertDecimal("800", currentPortfolio().balance)
+        assertDecimal("2", currentPosition().quantity)
+
+        assertEquals(1, tradeRepository.findAll().size)
+    }
+
+    @Test
+    fun `should close position when selling entire quantity`() {
+
+        service.buy(command("5"))
+
+        updatePrice("120")
+
+        val trade = service.sell(command("5"))
+
+        val position = currentPosition()
+
+        assertTrue(position.isClosed())
+
+        assertDecimal("0", position.quantity)
+        assertDecimal("0", position.averagePrice)
+        assertDecimal("0", position.totalCost())
+        assertDecimal("100", position.realizedProfit)
+        assertDecimal("100", trade.realizedProfit)
+        assertDecimal("1100", currentPortfolio().balance)
+    }
 
     @Test
     fun `should reject unknown portfolio`() {
-        val invalidCommand = TradeCommand(
-            portfolioId = UUID.randomUUID(),
-            assetId = asset.id,
-            quantity = BigDecimal.ONE
-        )
 
-        assertFailsWith<IllegalArgumentException> {
-            service.buy(invalidCommand)
+        val exception = assertFailsWith<IllegalArgumentException> {
+
+            service.buy(
+                TradeCommand(
+                    portfolioId = UUID.randomUUID(),
+                    assetId = asset.id,
+                    quantity = BigDecimal.ONE
+                )
+            )
         }
+
+        assertEquals("Portfolio not found", exception.message)
 
         assertTrue(tradeRepository.findAll().isEmpty())
     }
 
     @Test
     fun `should reject unknown asset`() {
-        val invalidCommand = TradeCommand(
-            portfolioId = portfolio.id,
-            assetId = UUID.randomUUID(),
-            quantity = BigDecimal.ONE
-        )
 
-        assertFailsWith<IllegalArgumentException> {
-            service.buy(invalidCommand)
+        val exception = assertFailsWith<IllegalArgumentException> {
+
+            service.buy(
+                TradeCommand(
+                    portfolioId = portfolio.id,
+                    assetId = UUID.randomUUID(),
+                    quantity = BigDecimal.ONE
+                )
+            )
         }
 
-        assertAmount("1000", portfolio.balance)
+        assertEquals("Asset not found", exception.message)
+
+        assertDecimal("1000", currentPortfolio().balance)
+
         assertTrue(tradeRepository.findAll().isEmpty())
     }
 
     @Test
-    fun `should reject unavailable market quote`() {
-        val otherAsset = Asset(
+    fun `should reject trade without market quote`() {
+
+        val anotherAsset = Asset(
             name = "Ethereum",
             ticker = "ETH"
         )
 
-        assetRepository.save(otherAsset)
+        assetRepository.save(anotherAsset)
 
-        val invalidCommand = TradeCommand(
-            portfolioId = portfolio.id,
-            assetId = otherAsset.id,
-            quantity = BigDecimal.ONE
-        )
+        val exception = assertFailsWith<IllegalArgumentException> {
 
-        assertFailsWith<IllegalArgumentException> {
-            service.buy(invalidCommand)
+            service.buy(
+                TradeCommand(
+                    portfolioId = portfolio.id,
+                    assetId = anotherAsset.id,
+                    quantity = BigDecimal.ONE
+                )
+            )
         }
 
-        assertAmount("1000", portfolio.balance)
+        assertEquals(
+            "Market quote not available",
+            exception.message
+        )
+
+        assertDecimal("1000", currentPortfolio().balance)
+
         assertTrue(tradeRepository.findAll().isEmpty())
     }
 
     @Test
     fun `should reject zero quantity`() {
+
         assertFailsWith<IllegalArgumentException> {
             command("0")
         }
+
+        assertDecimal("1000", currentPortfolio().balance)
+
+        assertTrue(tradeRepository.findAll().isEmpty())
     }
 
     @Test
     fun `should reject negative quantity`() {
+
         assertFailsWith<IllegalArgumentException> {
             command("-1")
         }
+
+        assertDecimal("1000", currentPortfolio().balance)
+
+        assertTrue(tradeRepository.findAll().isEmpty())
     }
 
-    // CONCURRENCY
-
     @Test
-    fun `should prevent concurrent overspending`() {
+    fun `should prevent concurrent buys from overdrawing balance`() {
+
         val executor = Executors.newFixedThreadPool(2)
 
-        val ready = CountDownLatch(2)
-        val start = CountDownLatch(1)
+        val readyLatch = CountDownLatch(2)
+        val startLatch = CountDownLatch(1)
 
         try {
-            val futures = (1..2).map {
-                executor.submit<Boolean> {
-                    ready.countDown()
 
-                    check(start.await(5, TimeUnit.SECONDS))
+            val futures = (1..2).map {
+
+                executor.submit<Boolean> {
+
+                    readyLatch.countDown()
+
+                    check(
+                        startLatch.await(5, TimeUnit.SECONDS)
+                    )
 
                     try {
+
                         service.buy(command("7"))
+
                         true
-                    } catch (e: IllegalArgumentException) {
+
+                    } catch (exception: IllegalArgumentException) {
+
+                        assertEquals(
+                            "Insufficient balance",
+                            exception.message
+                        )
+
                         false
                     }
                 }
             }
 
-            assertTrue(ready.await(5, TimeUnit.SECONDS))
+            assertTrue(
+                readyLatch.await(5, TimeUnit.SECONDS)
+            )
 
-            start.countDown()
+            startLatch.countDown()
 
             val results = futures.map {
                 it.get(5, TimeUnit.SECONDS)
@@ -335,20 +430,18 @@ class TradeServiceTest {
             assertEquals(1, results.count { it })
             assertEquals(1, results.count { !it })
 
-            assertAmount("300", portfolio.balance)
-            assertAmount("7", getPosition().quantity)
-
-            assertEquals(1, tradeRepository.findAll().size)
+            assertDecimal("300", currentPortfolio().balance)
+            assertDecimal("7", currentPosition().quantity)
 
             assertEquals(
                 1,
-                positionRepository
-                    .findAllByPortfolioId(portfolio.id)
-                    .size
+                tradeRepository.findAll().size
             )
 
         } finally {
-            start.countDown()
+
+            startLatch.countDown()
+
             executor.shutdownNow()
         }
     }

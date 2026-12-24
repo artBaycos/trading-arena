@@ -1,4 +1,4 @@
-package com.arthurpinesi.tradingarena.com.arthurpinesi.tradingarena.infrastructure.persistence.postgres.entity
+package com.arthurpinesi.tradingarena.infrastructure.persistence.postgres.entity
 
 import jakarta.persistence.*
 import java.math.BigDecimal

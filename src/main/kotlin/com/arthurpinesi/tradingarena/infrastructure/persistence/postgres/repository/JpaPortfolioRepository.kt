@@ -1,6 +1,6 @@
 package com.arthurpinesi.tradingarena.infrastructure.persistence.postgres.repository
 
-import com.arthurpinesi.tradingarena.com.arthurpinesi.tradingarena.infrastructure.persistence.postgres.entity.PortfolioEntity
+import com.arthurpinesi.tradingarena.infrastructure.persistence.postgres.entity.PortfolioEntity
 import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
