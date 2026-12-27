@@ -1,7 +1,5 @@
 package com.arthurpinesi.tradingarena.domain
 
-import com.arthurpinesi.tradingarena.com.arthurpinesi.tradingarena.domain.AgentAction
-import com.arthurpinesi.tradingarena.com.arthurpinesi.tradingarena.domain.AgentDecision
 import java.math.BigDecimal
 import java.util.UUID
 import kotlin.test.*

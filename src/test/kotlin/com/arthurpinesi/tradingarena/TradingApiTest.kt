@@ -58,28 +58,27 @@ class TradingApiTest {
 
     @Test
     fun `should list agents`() {
-
         mockMvc.get("/api/agents")
             .andExpect {
                 status { isOk() }
                 jsonPath("$.length()") { value(3) }
                 jsonPath("$[0].name") { value("Kaori") }
-                jsonPath("$[1].name") { value("Suzuka")
+                jsonPath("$[1].name") { value("Suzuka") }
                 jsonPath("$[2].name") { value("Yuki") }
             }
     }
 
-        @Test
-        fun `should list agents`() {
-            mockMvc.get("/api/agents")
-                .andExpect {
-                    status { isOk() }
-                    jsonPath("$.length()") { value(3) }
-                    jsonPath("$[0].name") { value("Kaori") }
-                    jsonPath("$[1].name") { value("Suzuka") }
-                    jsonPath("$[2].name") { value("Yuki") }
-                }
-        }
+    @Test
+    fun `should list assets`() {
+
+        mockMvc.get("/api/assets")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(2) }
+                jsonPath("$[0].ticker") { value("BTC") }
+                jsonPath("$[0].price") { value(90000.0) }
+            }
+    }
 
     @Test
     fun `should list portfolios`() {
@@ -87,7 +86,7 @@ class TradingApiTest {
         mockMvc.get("/api/portfolios")
             .andExpect {
                 status { isOk() }
-                jsonPath("$.length()") { value(2) }
+                jsonPath("$.length()") { value(3) }
             }
     }
 
@@ -230,5 +229,4 @@ class TradingApiTest {
             jsonPath("$[0].side") { value("BUY") }
         }
     }
-}
 }

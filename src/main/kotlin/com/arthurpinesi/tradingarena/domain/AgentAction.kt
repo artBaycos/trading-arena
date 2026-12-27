@@ -1,4 +1,4 @@
-package com.arthurpinesi.tradingarena.com.arthurpinesi.tradingarena.domain
+package com.arthurpinesi.tradingarena.domain
 
 enum class AgentAction {
     BUY,
