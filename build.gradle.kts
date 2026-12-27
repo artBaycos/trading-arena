@@ -56,8 +56,14 @@ tasks.test {
 
     systemProperty("api.version", "1.44")
 
+    testLogging {
+        setShowStandardStreams(true)
+        events("passed", "skipped", "failed")
+    }
+
     finalizedBy(tasks.jacocoTestReport)
 }
+
 tasks.jacocoTestReport {
     dependsOn(tasks.test)
 
