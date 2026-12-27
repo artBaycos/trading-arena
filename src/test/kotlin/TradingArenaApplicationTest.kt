@@ -39,7 +39,7 @@ class TradingArenaApplicationTest {
         assertEquals(3, agents.size)
 
         assertEquals(
-            setOf("Kaori", "Muse", "Suzuka"),
+            setOf("Kaori", "Yuki", "Suzuka"),
             agents.map { it.name }.toSet()
         )
     }

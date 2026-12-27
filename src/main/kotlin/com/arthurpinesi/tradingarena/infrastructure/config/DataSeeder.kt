@@ -25,7 +25,7 @@ class DataSeeder(
         if (agentRepository.findAll().isEmpty()) {
 
             initializeAgent("Kaori") //gpt
-            initializeAgent("Muse") //meta IA
+            initializeAgent("Yuki") //meta IA
             initializeAgent("Suzuka") //gork
         }
 
