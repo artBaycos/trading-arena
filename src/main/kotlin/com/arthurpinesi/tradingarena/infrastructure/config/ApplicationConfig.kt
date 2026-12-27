@@ -10,6 +10,9 @@ import com.arthurpinesi.tradingarena.application.service.RiskValidator
 import com.arthurpinesi.tradingarena.application.service.AgentEngine
 import org.springframework.beans.factory.ObjectProvider
 import com.arthurpinesi.tradingarena.application.port.out.MarketHistoryProvider
+import com.arthurpinesi.tradingarena.application.service.MarketHistoryService
+import com.arthurpinesi.tradingarena.application.port.out.AssetRepository
+import org.springframework.context.annotation.Profile
 
 @Configuration
 class ApplicationConfig {
@@ -30,6 +33,17 @@ class ApplicationConfig {
             transactionExecutor
         )
     }
+
+    @Bean
+    @Profile("live")
+    fun marketHistoryService(
+        assetRepository: AssetRepository,
+        marketHistoryProvider: MarketHistoryProvider
+    ): MarketHistoryService =
+        MarketHistoryService(
+            assetRepository,
+            marketHistoryProvider
+        )
 
     @Bean
     fun riskValidator(): RiskValidator {
