@@ -32,12 +32,10 @@ class AgentContextService(
                 "Portfolio not found for agent ${agent.name}"
             }
 
-            val portfolio = checkNotNull(
-                portfolioRepository.findByIdForUpdate(
-                    existingPortfolio.id
-                )
+            val portfolio = requireNotNull(
+                portfolioRepository.findByAgentIdForUpdate(agentId)
             ) {
-                "Portfolio not found"
+                "Portfolio not found for agent ${agent.name}"
             }
 
             val positions =

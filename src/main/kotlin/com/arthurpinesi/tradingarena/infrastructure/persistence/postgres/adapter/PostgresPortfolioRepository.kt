@@ -47,4 +47,12 @@ class PostgresPortfolioRepository(
     override fun findByIdForUpdate(id: UUID): Portfolio? {
         return repository.findByIdForUpdate(id)?.toDomain()
     }
+
+    override fun findByAgentIdForUpdate(
+        agentId: UUID
+    ): Portfolio? {
+        return repository
+            .findByAgentIdForUpdate(agentId)
+            ?.toDomain()
+    }
 }

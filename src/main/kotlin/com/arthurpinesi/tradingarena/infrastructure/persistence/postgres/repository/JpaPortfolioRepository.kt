@@ -15,4 +15,11 @@ interface JpaPortfolioRepository : JpaRepository<PortfolioEntity, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM PortfolioEntity p WHERE p.id = :id")
     fun findByIdForUpdate(@Param("id") id: UUID): PortfolioEntity?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM PortfolioEntity p WHERE p.agentId = :agentId")
+    fun findByAgentIdForUpdate(
+        @Param("agentId") agentId: UUID
+    ): PortfolioEntity?
+
 }
