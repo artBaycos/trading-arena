@@ -24,8 +24,9 @@ class DataSeeder(
 
         if (agentRepository.findAll().isEmpty()) {
 
-            initializeAgent("Kaori")
-            initializeAgent("Muse")
+            initializeAgent("Kaori") //gpt
+            initializeAgent("Muse") //meta IA
+            initializeAgent("Suzuka") //gork
         }
 
         createAsset("Bitcoin", "BTC", "90000.00")

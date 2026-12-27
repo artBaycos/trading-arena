@@ -36,10 +36,10 @@ class TradingArenaApplicationTest {
 
         val agents = agentRepository.findAll()
 
-        assertEquals(2, agents.size)
+        assertEquals(3, agents.size)
 
         assertEquals(
-            setOf("Kaori", "Muse"),
+            setOf("Kaori", "Muse", "Suzuka"),
             agents.map { it.name }.toSet()
         )
     }
@@ -48,7 +48,7 @@ class TradingArenaApplicationTest {
     fun `should initialize two portfolios`() {
 
         assertEquals(
-            2,
+            3,
             portfolioRepository.findAll().size
         )
     }

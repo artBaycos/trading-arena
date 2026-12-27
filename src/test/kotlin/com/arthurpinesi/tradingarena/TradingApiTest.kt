@@ -62,9 +62,10 @@ class TradingApiTest {
         mockMvc.get("/api/agents")
             .andExpect {
                 status { isOk() }
-                jsonPath("$.length()") { value(2) }
+                jsonPath("$.length()") { value(3) }
                 jsonPath("$[0].name") { value("Kaori") }
-                jsonPath("$[1].name") { value("Muse") }
+                jsonPath("$[1].name") { value("Muse")
+                jsonPath("$[2].name") { value("Suzuka") }
             }
     }
 
@@ -229,4 +230,5 @@ class TradingApiTest {
             jsonPath("$[0].side") { value("BUY") }
         }
     }
+}
 }
