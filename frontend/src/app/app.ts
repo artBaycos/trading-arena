@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal, HostListener} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, exhaustMap, finalize, forkJoin, merge, of, Subject, timer } from 'rxjs';
@@ -83,7 +83,159 @@ export class App implements OnInit {
   });
   readonly connection = computed(() => this.error() ? (this.fetchedAt() ? 'STALE' : 'OFFLINE') :
     this.fetchedAt() ? 'LIVE' : 'CONNECTING');
+readonly command = signal('');
+readonly commandError = signal('');
+readonly showCommandHelp = signal(false);
 
+readonly commandExamples = [
+  'ARENA',
+  'BTC MKT',
+  'ETH MKT',
+  'RANK',
+  'KAORI PORT',
+  'YUKI PORT',
+  'SUZUKA PORT',
+  'KAORI AI',
+  'YUKI AI',
+  'SUZUKA AI',
+  'KAORI MEM',
+  'YUKI MEM',
+  'SUZUKA MEM',
+  'TRD',
+  'STAT',
+  'SYS',
+  'REFRESH',
+  'HELP'
+];
+
+readonly commandSuggestions = computed(() => {
+  const value = this.command().trim().toUpperCase();
+
+  return this.commandExamples
+    .filter(c => !value || c.startsWith(value))
+    .slice(0, 6);
+});
+
+updateCommand(event: Event) {
+  const input = event.target as HTMLInputElement;
+
+  this.command.set(input.value.toUpperCase());
+  this.commandError.set('');
+}
+
+executeCommand(raw = this.command()) {
+  const value = raw.trim().toUpperCase();
+  const parts = value.split(/\s+/);
+
+  this.commandError.set('');
+  this.showCommandHelp.set(false);
+
+  if (!value) return;
+
+  if (value === 'HELP') {
+    this.showCommandHelp.set(true);
+    this.command.set('');
+    return;
+  }
+
+  if (value === 'REFRESH') {
+    this.refresh();
+    this.command.set('');
+    return;
+  }
+
+  const tab = this.tabs.find(
+    t => t.id === parts[parts.length - 1]
+  );
+
+  if (!tab || parts.length > 2) {
+    this.commandError.set(
+      'INVALID COMMAND — TYPE HELP'
+    );
+    return;
+  }
+
+  if (parts.length === 1) {
+    this.openTab(tab.id);
+    this.command.set('');
+    return;
+  }
+
+  const target = parts[0];
+
+  if (tab.id === 'MKT') {
+    const asset = this.snapshot().assets.find(
+      a => a.ticker.toUpperCase() === target
+    );
+
+    if (!asset) {
+      this.commandError.set('UNKNOWN ASSET');
+      return;
+    }
+
+    this.openTab('MKT');
+    this.chosenAsset.set(asset.ticker);
+    this.command.set('');
+    return;
+  }
+
+  if (['PORT', 'AI', 'MEM', 'TRD'].includes(tab.id)) {
+    const agent = this.snapshot().agents.find(
+      a => a.name.toUpperCase() === target
+    );
+
+    if (!agent) {
+      this.commandError.set('UNKNOWN AGENT');
+      return;
+    }
+
+    this.openTab(tab.id);
+    this.chosenAgent.set(agent.id);
+    this.command.set('');
+    return;
+  }
+
+  this.commandError.set(
+    'INVALID COMMAND — TYPE HELP'
+  );
+}
+
+@HostListener('window:keydown', ['$event'])
+handleKeyboard(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    this.command.set('');
+    this.commandError.set('');
+    this.showCommandHelp.set(false);
+    return;
+  }
+
+  if (event.ctrlKey && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+
+    document
+      .getElementById('terminal-command')
+      ?.focus();
+
+    return;
+  }
+
+  if (event.ctrlKey || event.altKey ||
+      event.metaKey || event.shiftKey) {
+    return;
+  }
+
+  const match = /^F([1-9])$/.exec(event.key);
+
+  if (match) {
+    const index = Number(match[1]) - 1;
+    const tab = this.tabs[index];
+
+    if (tab) {
+      event.preventDefault();
+      this.openTab(tab.id);
+    }
+  }
+}
   ngOnInit() {
     timer(0, 1000).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.clock.set(Date.now()));
     merge(timer(0, 15000), this.requests).pipe(

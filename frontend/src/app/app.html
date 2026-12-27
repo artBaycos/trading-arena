@@ -6,6 +6,95 @@
       <span class="link-state" [class.live]="connection() === 'LIVE'" [class.stale]="connection() === 'STALE'"><i></i>{{ connection() }}</span>
     </div>
   </header>
+  <section class="command-terminal"
+         aria-label="Terminal commands">
+
+  <div class="command-row">
+    <label for="terminal-command"
+           class="command-prefix">
+      TA &gt;
+    </label>
+
+    <input
+      id="terminal-command"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      list="terminal-suggestions"
+      placeholder="ENTER COMMAND — HELP"
+      [value]="command()"
+      (input)="updateCommand($event)"
+      (keydown.enter)="executeCommand()"
+    />
+
+    <datalist id="terminal-suggestions">
+      @for (item of commandSuggestions(); track item) {
+        <option [value]="item"></option>
+      }
+    </datalist>
+
+    <button
+      type="button"
+      class="command-go"
+      (click)="executeCommand()">
+      GO
+    </button>
+
+    <button
+      type="button"
+      class="command-help"
+      (click)="executeCommand('HELP')">
+      HELP
+    </button>
+
+    <span class="command-shortcut">
+      CTRL+K
+    </span>
+  </div>
+
+  @if (commandError()) {
+    <div class="command-error" role="alert">
+      {{ commandError() }}
+    </div>
+  }
+
+  @if (showCommandHelp()) {
+    <div class="command-help-panel">
+      <div class="command-help-title">
+        TERMINAL COMMAND DIRECTORY
+
+        <button
+          type="button"
+          (click)="showCommandHelp.set(false)">
+          CLOSE ×
+        </button>
+      </div>
+
+      <div class="command-help-grid">
+        @for (item of commandExamples; track item) {
+          <button
+            type="button"
+            (click)="executeCommand(item)">
+            {{ item }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="function-keys">
+    @for (tab of tabs; track tab.id; let i = $index) {
+      <button
+        type="button"
+        [class.active]="activeTab() === tab.id"
+        (click)="openTab(tab.id)">
+        <span>F{{ i + 1 }}</span>
+        {{ tab.id }}
+      </button>
+    }
+  </div>
+
+</section>
   <section class="ticker" aria-label="Market ticker">
     @for (asset of snapshot().assets; track asset.id) {
       <button class="ticker-cell" (click)="chosenAsset.set(asset.ticker); openTab('MKT')">

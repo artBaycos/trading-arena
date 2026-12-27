@@ -84,3 +84,487 @@ tbody tr:hover { background: #161b20; }
 @media(min-width:1600px){body{font-size:13px}.panel-head{font-size:12px}table{font-size:12px}th{font-size:10px}.metrics{font-size:12px}.tape-line{font-size:11px}.nav button{font-size:12px}.ticker-cell strong{font-size:22px}}
 @media(max-width:1200px){.nav button small{display:none}.overview-mid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.overview-mid>.panel-stack:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.overview-bottom{grid-template-columns:1fr}.ticker-cell{padding:12px}.overview-top{grid-template-columns:minmax(0,2fr) minmax(200px,1fr)}}
 @media(max-width:760px){.masthead{padding:0 8px;height:52px}.brand{font-size:16px;gap:7px}.brand-mark{font-size:19px;padding:0 4px}.brand small{font-size:8px}.mast-right{gap:8px}.paper,.version,.status-note{display:none}.ticker-cell{min-width:170px;flex:1;padding:8px;gap:7px;flex-wrap:wrap}.ticker-cell strong{font-size:16px}.ticker-cell.total{justify-content:flex-start}.nav button{font-size:10px;padding:11px 9px}.utility{font-size:9px;padding:6px 8px}.utility-right{gap:6px}.overview-top,.overview-mid,.overview-bottom,.detail-grid{grid-template-columns:1fr}.overview-mid>.panel-stack:last-child{grid-column:auto;grid-template-columns:1fr}.statusbar{font-size:9px;flex-wrap:wrap}.chart-stat strong{font-size:20px}.tape-line{grid-template-columns:50px 54px 60px minmax(0,1fr);gap:4px}.portfolio-grid{grid-template-columns:1fr}}
+/* =========================================
+   CLASSIC TERMINAL v0.1.1
+   Visual overrides only
+   ========================================= */
+
+:root {
+  --bg: #000000;
+  --panel: #000000;
+  --panel-head: #ffa52e;
+  --border: #505050;
+  --line: #292929;
+  --amber: #ffa52e;
+  --text: #ffa52e;
+  --muted: #b0b0b0;
+  --green: #55e580;
+  --red: #ff485e;
+
+  font-family: Verdana, Tahoma, Arial, sans-serif;
+}
+
+body {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Header and market ticker */
+
+.masthead,
+.ticker {
+  background: #000000;
+}
+
+.brand {
+  color: var(--amber);
+  font-weight: 800;
+}
+
+.ticker-cell strong {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.ticker-name {
+  color: var(--amber);
+}
+
+/* Classic navigation */
+
+.nav {
+  background: #303030;
+  border-bottom: 2px solid var(--amber);
+}
+
+.nav button {
+  background: #303030;
+  color: #eeeeee;
+  font-size: 12px;
+  font-weight: 700;
+  border-right: 2px solid #000000;
+}
+
+.nav button.selected {
+  background: var(--amber);
+  color: #000000;
+}
+
+.nav button:hover:not(.selected) {
+  background: #505050;
+  color: var(--amber);
+}
+
+/* Burgundy toolbar */
+
+.utility {
+  background: #8b1524;
+  color: #ffffff;
+  font-size: 11px;
+}
+
+.utility .muted {
+  color: #eeeeee;
+}
+
+.outline {
+  background: #a51d2d;
+  border-color: #cf5661;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Bloomberg-style panel headings */
+
+.panel {
+  background: #000000;
+  border-color: #505050;
+}
+
+.panel-head {
+  background: var(--amber);
+  color: #000000;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.panel-head .muted {
+  color: #392500;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.panel-head .link-button {
+  color: #000000;
+}
+
+/* Tables */
+
+table {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+th {
+  background: #292929;
+  color: #dddddd;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+td {
+  color: var(--amber);
+  border-right: 1px solid #252525;
+}
+
+td:last-child {
+  border-right: 0;
+}
+
+tbody tr:hover {
+  background: #21170b;
+}
+
+.emphasis {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+/* Ranking and portfolio */
+
+.leader {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.leader:hover {
+  background: #21170b;
+}
+
+.metrics {
+  font-size: 13px;
+}
+
+.metrics dt {
+  color: var(--amber);
+}
+
+.metrics dd {
+  font-weight: 700;
+}
+
+.sum-row {
+  background: #202020;
+}
+
+/* Charts */
+
+.chart-stat strong {
+  color: var(--amber);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.chart-head select {
+  background: #000000;
+  color: var(--amber);
+  border-color: #000000;
+  font-weight: 700;
+}
+
+.chart-grid {
+  stroke: #353535;
+}
+
+.axis {
+  fill: #b0b0b0;
+  font: 10px Verdana, sans-serif;
+}
+
+/* Decision feed */
+
+.tape-line {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tape-line .reason,
+.memory-log p {
+  color: var(--amber);
+}
+
+.model {
+  font-size: 11px;
+}
+
+.decision-status {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Footer */
+
+.statusbar {
+  background: #000000;
+  border-top-color: var(--amber);
+}
+
+.statusbar b {
+  font-family: Consolas, monospace;
+}
+
+/* Preserve compact mobile layout */
+
+@media (max-width: 760px) {
+  body {
+    font-size: 12px;
+  }
+
+  table {
+    font-size: 11px;
+  }
+
+  .panel-head {
+    font-size: 11px;
+  }
+
+  .ticker-cell strong {
+    font-size: 18px;
+  }
+
+  .nav button,
+  .tape-line,
+  .metrics {
+    font-size: 11px;
+  }
+}
+/* Classic Terminal — final adjustments */
+
+table {
+  font-size: 14px;
+}
+
+th {
+  font-size: 12px;
+}
+
+td {
+  font-weight: 600;
+}
+
+.tape-line {
+  grid-template-columns: 76px 78px 90px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 12px;
+}
+
+.tape-line time {
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics {
+  font-size: 14px;
+}
+
+@media (max-width: 760px) {
+  table,
+  .metrics {
+    font-size: 11px;
+  }
+
+  th {
+    font-size: 10px;
+  }
+
+  .tape-line {
+    grid-template-columns: 60px 58px 65px minmax(0, 1fr);
+    gap: 5px;
+    font-size: 10px;
+  }
+}
+/* =========================================
+   CLASSIC TERMINAL — COMMAND LINE
+   ========================================= */
+
+.command-terminal {
+  background: #000;
+  border-bottom: 1px solid #505050;
+  padding: 5px 8px;
+}
+
+.command-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.command-prefix {
+  color: #ffa52e;
+  font-family: Consolas, monospace;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.command-row input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 4px 10px;
+  border: 1px solid #326ca8;
+  border-radius: 0;
+  background: #000;
+  color: #ffa52e;
+  font-family: Consolas, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  caret-color: #ffa52e;
+}
+
+.command-row input:focus {
+  outline: none;
+  border-color: #62aaff;
+  box-shadow: inset 0 0 0 1px #326ca8;
+}
+
+.command-row input::placeholder {
+  color: #8b795d;
+  font-weight: 400;
+}
+
+.command-go,
+.command-help {
+  height: 30px;
+  padding: 0 18px;
+  border: 1px solid #555;
+  border-radius: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.command-go {
+  background: #176d30;
+  color: #fff;
+}
+
+.command-go:hover {
+  background: #218e40;
+}
+
+.command-help {
+  background: #ffa52e;
+  color: #000;
+}
+
+.command-help:hover {
+  background: #ffc36d;
+}
+
+.command-shortcut {
+  color: #999;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.command-error {
+  padding: 6px 0;
+  color: #ff485e;
+  font-family: Consolas, monospace;
+  font-weight: 700;
+}
+
+.function-keys {
+  display: flex;
+  overflow-x: auto;
+  gap: 3px;
+  margin-top: 5px;
+}
+
+.function-keys button {
+  flex: 1;
+  white-space: nowrap;
+  background: #191919;
+  border: 1px solid #353535;
+  color: #ffa52e;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.function-keys button span {
+  color: #aaa;
+  margin-right: 5px;
+}
+
+.function-keys button.active,
+.function-keys button:hover {
+  background: #ffa52e;
+  color: #000;
+}
+
+.function-keys button.active span,
+.function-keys button:hover span {
+  color: #333;
+}
+
+.command-help-panel {
+  margin-top: 6px;
+  border: 1px solid #ffa52e;
+}
+
+.command-help-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffa52e;
+  color: #000;
+  padding: 6px 10px;
+  font-weight: 700;
+}
+
+.command-help-title button {
+  background: #000;
+  color: #ffa52e;
+  border: 0;
+  padding: 4px 8px;
+}
+
+.command-help-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px;
+  background: #333;
+}
+
+.command-help-grid button {
+  background: #000;
+  color: #ffa52e;
+  border: 0;
+  padding: 10px;
+  text-align: left;
+  font-family: Consolas, monospace;
+  font-weight: 700;
+}
+
+.command-help-grid button:hover {
+  background: #292013;
+}
+
+@media (max-width: 760px) {
+  .command-shortcut {
+    display: none;
+  }
+
+  .command-go,
+  .command-help {
+    padding: 0 8px;
+  }
+
+  .command-row input {
+    font-size: 12px;
+  }
+}
