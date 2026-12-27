@@ -33,4 +33,9 @@ class InMemoryPersistenceConfig {
     @Bean
     fun transactionExecutor(): TransactionExecutor =
         InMemoryTransactionExecutor()
+
+    @Bean
+    fun decisionRepository(): DecisionRepository {
+        return InMemoryDecisionRepository()
+    }
 }

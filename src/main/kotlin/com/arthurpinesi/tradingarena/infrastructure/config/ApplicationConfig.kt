@@ -1,13 +1,38 @@
 package com.arthurpinesi.tradingarena.infrastructure.config
 
+import com.arthurpinesi.tradingarena.application.service.AgentContextService
 import com.arthurpinesi.tradingarena.application.service.MarketSnapshotService
 import com.arthurpinesi.tradingarena.application.port.out.*
 import com.arthurpinesi.tradingarena.application.service.TradeService
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import com.arthurpinesi.tradingarena.application.service.RiskValidator
+import com.arthurpinesi.tradingarena.application.service.AgentEngine
 
 @Configuration
 class ApplicationConfig {
+    @Bean
+    fun agentEngine(
+        contextService: AgentContextService,
+        riskValidator: RiskValidator,
+        tradeService: TradeService,
+        decisionRepository: DecisionRepository,
+        transactionExecutor: TransactionExecutor
+    ): AgentEngine {
+
+        return AgentEngine(
+            contextService,
+            riskValidator,
+            tradeService,
+            decisionRepository,
+            transactionExecutor
+        )
+    }
+
+    @Bean
+    fun riskValidator(): RiskValidator {
+        return RiskValidator()
+    }
 
     @Bean
     fun tradeService(
@@ -37,6 +62,24 @@ class ApplicationConfig {
         return MarketSnapshotService(
             assetRepository,
             marketDataProvider
+        )
+    }
+
+    @Bean
+    fun agentContextService(
+        agentRepository: AgentRepository,
+        assetRepository: AssetRepository,
+        portfolioRepository: PortfolioRepository,
+        positionRepository: PositionRepository,
+        transactionExecutor: TransactionExecutor
+    ): AgentContextService {
+
+        return AgentContextService(
+            agentRepository,
+            assetRepository,
+            portfolioRepository,
+            positionRepository,
+            transactionExecutor
         )
     }
 }

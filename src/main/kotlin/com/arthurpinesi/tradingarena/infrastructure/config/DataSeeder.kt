@@ -12,25 +12,31 @@ import java.math.BigDecimal
 @Component
 class DataSeeder(
     private val agentRepository: AgentRepository,
-    private val portfolioRepository: PortfolioRepository,
     private val assetRepository: AssetRepository,
+    private val portfolioRepository: PortfolioRepository,
     private val marketDataProvider: MarketDataProvider
 ) : CommandLineRunner {
 
     private val logger =
-        LoggerFactory.getLogger(DataSeeder::class.java)
+        LoggerFactory.getLogger(javaClass)
 
-    override fun run(vararg args: String) {
+    override fun run(vararg args: String?) {
 
-        if (agentRepository.findAll().isEmpty()) {
+        initializeAgent("Kaori")
+        initializeAgent("Yuki")
+        initializeAgent("Suzuka")
 
-            initializeAgent("Kaori") //gpt
-            initializeAgent("Yuki") //meta IA
-            initializeAgent("Suzuka") //gork
-        }
+        initializeAsset(
+            "Bitcoin",
+            "BTC",
+            BigDecimal("90000.00")
+        )
 
-        createAsset("Bitcoin", "BTC", "90000.00")
-        createAsset("Ethereum", "ETH", "3500.00")
+        initializeAsset(
+            "Ethereum",
+            "ETH",
+            BigDecimal("3500.00")
+        )
 
         if (marketDataProvider is BinanceMarketDataProvider) {
             marketDataProvider.refreshQuotes()
@@ -39,30 +45,46 @@ class DataSeeder(
         logger.info("Trading Arena initialized")
     }
 
-    private fun createAgent(name: String) {
+    private fun initializeAgent(name: String) {
 
-        val agent = agentRepository.save(
-            Agent(name = name)
-        )
-
-        val portfolio = portfolioRepository.save(
-            Portfolio(
-                agentId = agent.id,
-                initialBalance = BigDecimal("1000.00")
+        val agent = agentRepository.findAll()
+            .firstOrNull { it.name == name }
+            ?: agentRepository.save(
+                Agent(name = name)
             )
-        )
 
-        logger.info(
-            "Agent created: {} | Balance: {}",
-            agent.name,
-            portfolio.balance
-        )
+        val existingPortfolio =
+            portfolioRepository.findByAgentId(agent.id)
+
+        if (existingPortfolio == null) {
+
+            portfolioRepository.save(
+                Portfolio(
+                    agentId = agent.id,
+                    initialBalance = BigDecimal("1000.00")
+                )
+            )
+
+            logger.info(
+                "Portfolio created for agent: {}",
+                name
+            )
+
+        } else {
+
+            logger.info(
+                "Portfolio already exists for agent: {}",
+                name
+            )
+        }
+
+        logger.info("Agent initialized: {}", name)
     }
 
-    private fun createAsset(
+    private fun initializeAsset(
         name: String,
         ticker: String,
-        simulatedPrice: String
+        price: BigDecimal
     ) {
 
         val asset = assetRepository.findByTicker(ticker)
@@ -73,32 +95,14 @@ class DataSeeder(
                 )
             )
 
-        if (
-            marketDataProvider
-                    is SimulatedMarketDataProvider
-        ) {
+        if (marketDataProvider is SimulatedMarketDataProvider) {
+
             marketDataProvider.updatePrice(
                 asset.id,
-                BigDecimal(simulatedPrice)
+                price
             )
         }
 
         logger.info("Asset initialized: {}", ticker)
-    }
-    private fun initializeAgent(name: String) {
-
-        val agent = agentRepository.findAll()
-            .firstOrNull { it.name == name }
-            ?: agentRepository.save(Agent(name = name))
-
-        if (portfolioRepository.findByAgentId(agent.id) == null) {
-
-            portfolioRepository.save(
-                Portfolio(
-                    agentId = agent.id,
-                    initialBalance = BigDecimal("1000.00")
-                )
-            )
-        }
     }
 }
