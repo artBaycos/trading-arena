@@ -1,0 +1,190 @@
+<div class="terminal">
+  <header class="masthead">
+    <a class="brand" href="#arena" (click)="openTab('ARENA')" aria-label="Trading Arena overview"><span class="brand-mark">TA<span>.</span></span><span>TRADING ARENA<small>AI MARKET LAB</small></span></a>
+    <div class="mast-right">
+      <span class="paper">SIMULATION / USDT</span><span class="version">v0.1</span>
+      <span class="link-state" [class.live]="connection() === 'LIVE'" [class.stale]="connection() === 'STALE'"><i></i>{{ connection() }}</span>
+    </div>
+  </header>
+  <section class="ticker" aria-label="Market ticker">
+    @for (asset of snapshot().assets; track asset.id) {
+      <button class="ticker-cell" (click)="chosenAsset.set(asset.ticker); openTab('MKT')">
+        <span class="ticker-name">{{ asset.ticker }}<small>/USDT</small></span><strong>{{ number(asset.price) }}</strong>
+        <span [class]="tone(sessionChange(asset))">{{ signed(sessionChange(asset), '%') }}</span>
+      </button>
+    } @empty { <div class="ticker-cell muted">MARKET DATA {{ connection() }}</div> }
+    <div class="ticker-cell total"><span>ARENA EQUITY</span><strong>{{ number(stats().equity) }}</strong><span [class]="tone(stats().returnPct)">{{ signed(stats().returnPct,'%') }}</span></div>
+  </section>
+  <nav class="nav" aria-label="Terminal sections">
+    @for (tab of tabs; track tab.id; let i = $index) {
+      <button [class.selected]="activeTab() === tab.id" [attr.aria-current]="activeTab() === tab.id ? 'page' : null" (click)="openTab(tab.id)" [title]="tab.label"><span>{{ i + 1 }}.</span> {{ tab.id }} <small>{{ tab.label }}</small></button>
+    }
+  </nav>
+  <div class="utility">
+    <span><span class="amber">›</span> {{ activeTab() }} <span class="muted"> / {{ connection() === 'LIVE' ? 'FEED ACTIVE' : 'FEED ' + connection() }}</span></span>
+    <div class="utility-right"><span class="muted">SYNC {{ time(fetchedAt()) }} BRT</span><button class="outline" (click)="refresh()" [disabled]="loading()">{{ loading() ? 'SYNCING…' : '↻ REFRESH' }}</button></div>
+  </div>
+  @if (error()) { <div class="notice error" role="alert">{{ error() }} @if(fetchedAt()) { · Exibindo a última leitura válida. }</div> }
+  @if (!fetchedAt() && !error()) { <div class="notice" role="status">Conectando ao Trading Arena API…</div> }
+  @if (fetchedAt()) {
+    <main>
+      @switch (activeTab()) {
+        @case ('ARENA') {
+          <div class="overview-top">
+            <section class="panel"><ng-container *ngTemplateOutlet="rankTable"></ng-container></section>
+            <section class="panel">
+              <div class="panel-head"><span>STANDINGS</span><span class="muted">RETURN %</span></div>
+              <div class="leaderboard">
+                @for (r of standings(); track r.agent.id; let i = $index) {
+                  <button class="leader" (click)="viewAgent(r.agent.id)" [style.--agent]="agentColor(r.agent.name)">
+                    <span class="rank-id">{{ r.equity === null ? '—' : '0' + (i+1) }}</span><span class="agent-dot"></span><strong>{{ r.agent.name }}</strong><span [class]="tone(r.returnPct)">{{ signed(r.returnPct, '%') }}</span>
+                  </button>
+                }
+              </div>
+            </section>
+          </div>
+          <div class="overview-mid">
+            <section class="panel chart-panel"><ng-container *ngTemplateOutlet="marketChart"></ng-container></section>
+            <div class="panel-stack">
+              <section class="panel"><ng-container *ngTemplateOutlet="marketTable"></ng-container></section>
+              <section class="panel grow"><ng-container *ngTemplateOutlet="decisionTable; context: {items: decisions().slice(0,6), compact: true}"></ng-container></section>
+            </div>
+            <div class="panel-stack">
+              <section class="panel"><ng-container *ngTemplateOutlet="summary"></ng-container></section>
+              <section class="panel grow"><ng-container *ngTemplateOutlet="lastTelemetry"></ng-container></section>
+            </div>
+          </div>
+          <div class="overview-bottom">
+            <section class="panel"><ng-container *ngTemplateOutlet="positionTable; context: {items: positions()}"></ng-container></section>
+            <section class="panel feed"><div class="panel-head"><span>AI DECISION TAPE</span><button class="link-button" (click)="openTab('AI')">ALL ›</button></div>
+              @for (record of decisions().slice(0,5); track record.decision.id) {
+                <div class="tape-line"><time>{{ time(record.decision.timestamp) }}</time><b [style.color]="agentColor(agentName(record.decision.agentId))">{{ agentName(record.decision.agentId) }}</b><span [class]="'action '+record.decision.action.toLowerCase()">{{ record.decision.action }} {{ ticker(record.decision.assetId) }}</span><span class="reason" [title]="record.decision.reasoning">{{ record.decision.reasoning }}</span></div>
+              } @empty { <div class="empty">Nenhuma decisão registrada.</div> }
+            </section>
+          </div>
+        }
+        @case ('MKT') {
+          <div class="detail-grid">
+            <section class="panel chart-panel"><ng-container *ngTemplateOutlet="marketChart"></ng-container></section>
+            <section class="panel"><ng-container *ngTemplateOutlet="marketTable"></ng-container></section>
+          </div>
+        }
+        @case ('RANK') {
+          <section class="panel"><ng-container *ngTemplateOutlet="rankTable"></ng-container></section>
+          <div class="detail-grid spaced">
+            <section class="panel"><ng-container *ngTemplateOutlet="summary"></ng-container></section>
+            <section class="panel"><div class="panel-head">ALLOCATION / MARK TO MARKET</div>
+              @for (r of standings(); track r.agent.id) {
+                <div class="allocation"><b [style.color]="agentColor(r.agent.name)">{{r.agent.name}}</b><span>{{ number(r.cash) }} cash · {{ number(r.invested) }} assets</span><div class="allocation-bar"><i [style.width.%]="r.exposure ?? 0" [style.background]="agentColor(r.agent.name)"></i></div></div>
+              }
+            </section>
+          </div>
+        }
+        @case ('PORT') {
+          <div class="filterbar"><label>AGENT <ng-container *ngTemplateOutlet="agentFilter"></ng-container></label></div>
+          <div class="portfolio-grid">
+            @for (r of standings(); track r.agent.id) {
+              @if (chosenAgent() === 'ALL' || chosenAgent() === r.agent.id) {
+                <section class="panel"><div class="panel-head" [style.color]="agentColor(r.agent.name)">{{ r.agent.name }} <span class="muted">PORTFOLIO</span></div>
+                  <div class="equity-block"><span>EQUITY / USDT</span><strong>{{ number(r.equity) }}</strong><span [class]="tone(r.pnl)">{{ signed(r.pnl) }} ({{ signed(r.returnPct, '%') }})</span></div>
+                  <dl class="metrics"><dt>Cash</dt><dd>{{ number(r.cash) }}</dd><dt>Invested</dt><dd>{{number(r.invested)}}</dd><dt>Exposure</dt><dd>{{number(r.exposure)}}%</dd><dt>Realized P&L</dt><dd [class]="tone(r.realized)">{{signed(r.realized)}}</dd><dt>Unrealized P&L</dt><dd [class]="tone(r.unrealized)">{{signed(r.unrealized)}}</dd><dt>Trades</dt><dd>{{r.trades}}</dd></dl>
+                  <ng-container *ngTemplateOutlet="positionTable; context: {items: r.positions}"></ng-container>
+                </section>
+              }
+            }
+          </div>
+        }
+        @case ('TRD') {
+          <div class="filterbar"><label>AGENT <ng-container *ngTemplateOutlet="agentFilter"></ng-container></label><span>{{filteredTrades().length}} FILLS</span></div>
+          <section class="panel"><div class="panel-head">EXECUTED TRADES</div><div class="table-scroll"><table><thead><tr><th>TIME (BRT)</th><th>AGENT</th><th>SIDE</th><th>ASSET</th><th class="num">QTY</th><th class="num">PRICE</th><th class="num">TOTAL</th><th class="num">REALIZED P&L</th></tr></thead><tbody>
+            @for(t of filteredTrades(); track t.id) { <tr><td>{{ date(t.timestamp) }}</td><td><span class="agent-tag" [style.--agent]="agentColor(tradeAgent(t.portfolioId))">{{tradeAgent(t.portfolioId)}}</span></td><td [class]="'action '+t.side.toLowerCase()">{{t.side}}</td><td>{{ticker(t.assetId)}}</td><td class="num">{{qty(t.quantity)}}</td><td class="num">{{number(t.price)}}</td><td class="num">{{number(t.totalAmount)}}</td><td class="num" [class.positive]="(t.realizedProfit > 0)" [class.negative]="(t.realizedProfit < 0)">{{signed(t.realizedProfit)}}</td></tr> }
+            @empty { <tr><td colspan="8" class="empty">Nenhuma operação para este filtro.</td></tr> }
+          </tbody></table></div></section>
+        }
+        @case ('AI') {
+          <div class="filterbar"><label>AGENT <ng-container *ngTemplateOutlet="agentFilter"></ng-container></label><span>{{filteredDecisions().length}} DECISIONS</span></div>
+          <section class="panel"><ng-container *ngTemplateOutlet="decisionTable; context: {items: filteredDecisions(), compact: false}"></ng-container></section>
+        }
+        @case ('MEM') {
+          <div class="filterbar"><label>AGENT <ng-container *ngTemplateOutlet="agentFilter"></ng-container></label><span>DECISION HISTORY</span></div>
+          <section class="panel"><div class="panel-head">RECORDED REASONING</div>
+            @for (r of filteredDecisions(); track r.decision.id) {
+              <article class="memory-log"><div><time>{{date(r.decision.timestamp)}}</time><b [style.color]="agentColor(agentName(r.decision.agentId))">{{agentName(r.decision.agentId)}}</b><span [class]="'action '+r.decision.action.toLowerCase()">{{r.decision.action}} {{ticker(r.decision.assetId)}}</span><span>{{r.status}}</span>@if(isBaseline(r)){<span class="muted">BASELINE</span>}</div><p>{{r.decision.reasoning}}</p>@if(r.executionError){<p class="negative">{{r.executionError}}</p>}</article>
+            } @empty { <div class="empty">Nenhum registro.</div> }
+          </section>
+        }
+        @case ('STAT') {
+          <div class="detail-grid">
+            <section class="panel"><ng-container *ngTemplateOutlet="lastTelemetry"></ng-container></section>
+            <section class="panel"><div class="panel-head">CUMULATIVE AI USAGE</div><div class="table-scroll"><table><thead><tr><th>AGENT</th><th class="num">CALLS*</th><th class="num">TOKENS</th><th class="num">AVG MS</th></tr></thead><tbody>
+              @for (r of telemetry(); track r.agent.id) { <tr><td [style.color]="agentColor(r.agent.name)">{{r.agent.name}}</td><td class="num">{{r.count}}</td><td class="num">{{integer(r.knownTokenCount ? r.tokens : null)}}</td><td class="num">{{integer(r.avgLatency)}}</td></tr> }
+            </tbody></table></div><p class="panel-note">*Decisões com metadados de uso persistidos. Tokens ausentes não entram na soma.</p></section>
+          </div>
+        }
+        @case ('SYS') {
+          <div class="detail-grid"><section class="panel"><div class="panel-head">CONNECTION & RUNTIME</div><dl class="metrics"><dt>API data</dt><dd>{{ connection() }}</dd><dt>Actuator health</dt><dd [class.positive]="health()==='UP'">{{health()}}</dd><dt>Last successful refresh</dt><dd>{{date(fetchedAt())}}</dd><dt>Polling interval</dt><dd>15 s</dd><dt>Trading mode</dt><dd>PAPER</dd><dt>Time zone</dt><dd>America/Sao_Paulo</dd><dt>Agents</dt><dd>{{snapshot().agents.length}}</dd><dt>Assets</dt><dd>{{snapshot().assets.length}}</dd></dl></section>
+          <section class="panel"><div class="panel-head">READ-ONLY DATA SOURCES</div><div class="source-list">@for(path of ['/api/agents','/api/assets','/api/portfolios','/api/trades','/api/decisions','/actuator/health'];track path){<code>GET {{path}}</code>}</div><p class="panel-note">A tela não envia ordens nem controla o scheduler. O backend continua executando independentemente.</p></section></div>
+        }
+      }
+    </main>
+  }
+  <footer class="statusbar"><span><b>TA<span class="amber">›</span></b> <span class="muted">PAPER TRADING · READ ONLY</span></span><span class="status-note">SESSION Δ FROM FIRST RETAINED QUOTE</span><span>{{date(clock())}} BRT</span></footer>
+</div>
+
+<ng-template #agentFilter><select [value]="chosenAgent()" (change)="selectAgent($event)"><option value="ALL">ALL AGENTS</option>@for(a of snapshot().agents; track a.id){<option [value]="a.id">{{a.name}}</option>}</select></ng-template>
+
+<ng-template #rankTable>
+  <div class="panel-head"><span>AGENT PERFORMANCE <span class="muted">/ USDT</span></span><span class="muted">MARK TO MARKET</span></div>
+  <div class="table-scroll"><table class="rank-table"><thead><tr><th>#</th><th>AGENT</th><th class="num">EQUITY</th><th class="num">P&L</th><th class="num">P&L %</th><th class="num">CASH</th><th class="num">EXPOSURE</th><th class="num">TRADES</th></tr></thead><tbody>
+    @for(r of standings(); track r.agent.id; let i=$index){<tr><td>{{r.equity === null ? '—' : i + 1}}</td><td><button (click)="viewAgent(r.agent.id)" class="agent-tag" [style.--agent]="agentColor(r.agent.name)">{{r.agent.name}}</button></td><td class="num emphasis">{{number(r.equity)}}</td><td [class]="'num '+tone(r.pnl)">{{signed(r.pnl)}}</td><td [class]="'num '+tone(r.returnPct)">{{signed(r.returnPct,'%')}}</td><td class="num">{{number(r.cash)}}</td><td class="num">{{r.exposure===null ? '—' : number(r.exposure)+'%'}}</td><td class="num">{{r.trades}}</td></tr>}
+    @empty { <tr><td colspan="8" class="empty">Nenhuma agente cadastrada.</td></tr> }
+  </tbody></table></div>
+</ng-template>
+
+<ng-template #marketChart>
+  <div class="panel-head chart-head"><select [value]="chartAsset()?.ticker" (change)="selectAsset($event)" aria-label="Chart asset">@for(a of snapshot().assets;track a.id){<option [value]="a.ticker">{{a.ticker}}/USDT</option>}</select><span>SESSION PRICE</span><span class="muted">15S POLL</span></div>
+  <div class="chart-stat"><strong>{{number(chartAsset()?.price)}}</strong><span [class]="tone(chart()?.change)">{{signed(chart()?.change,'%')}}</span><span class="muted">{{chart()?.points?.length ?? 0}} SAMPLES</span></div>
+  @if(chart(); as c){
+    <svg class="price-chart" viewBox="0 0 560 205" role="img" aria-label="Gráfico de preços coletados durante esta sessão">
+      @for(tick of c.ticks;track tick.y){<line x1="12" x2="460" [attr.y1]="tick.y" [attr.y2]="tick.y" class="chart-grid"/><text x="470" [attr.y]="tick.y+4" class="axis">{{number(tick.value)}}</text>}
+      @for(x of [12,124,236,348,460];track x){<line [attr.x1]="x" [attr.x2]="x" y1="15" y2="169" class="chart-grid"/>}
+      <polyline [attr.points]="c.line" fill="none" stroke="#ffad3c" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+      <circle [attr.cx]="c.lastX" [attr.cy]="c.lastY" r="3" fill="#ffbf57"/>
+      <text x="12" y="192" class="axis">{{time(c.start)}}</text><text x="460" y="192" text-anchor="end" class="axis">{{time(c.end)}}</text>
+    </svg>
+    @if(c.points.length < 2){<div class="chart-message">Aguardando a próxima cotação.</div>}
+  } @else { <div class="chart-message empty">Sem cotação disponível.</div> }
+  <div class="panel-note">Amostras desta aba, até 240 pontos por ativo. Sem candles históricos.</div>
+</ng-template>
+
+<ng-template #marketTable>
+  <div class="panel-head"><span>MARKET SNAPSHOT</span><span class="muted">USDT</span></div><div class="table-scroll"><table><thead><tr><th>ASSET</th><th class="num">PRICE</th><th class="num">SESSION Δ</th></tr></thead><tbody>
+    @for(a of snapshot().assets;track a.id){<tr><td><button class="link-button" (click)="chosenAsset.set(a.ticker);openTab('MKT')">{{a.ticker}}<span class="muted">/USDT</span></button></td><td class="num">{{number(a.price)}}</td><td [class]="'num '+tone(sessionChange(a))">{{signed(sessionChange(a),'%')}}</td></tr>}
+    @empty{<tr><td colspan="3" class="empty">Sem ativos.</td></tr>}
+  </tbody></table></div>
+</ng-template>
+
+<ng-template #summary>
+  <div class="panel-head">PORTFOLIO TOTALS</div><dl class="metrics"><dt>Total equity</dt><dd class="emphasis">{{number(stats().equity)}}</dd><dt>Available cash</dt><dd>{{number(stats().cash)}}</dd><dt>Market exposure</dt><dd>{{number(stats().invested)}}</dd><dt>Exposure %</dt><dd>{{number(stats().exposure)}}%</dd><dt>Realized P&L</dt><dd [class]="tone(stats().realized)">{{signed(stats().realized)}}</dd><dt>Unrealized P&L</dt><dd [class]="tone(stats().unrealized)">{{signed(stats().unrealized)}}</dd></dl>
+</ng-template>
+
+<ng-template #lastTelemetry>
+  <div class="panel-head"><span>AI TELEMETRY</span><span class="muted">LAST ROUND</span></div><div class="table-scroll"><table class="telemetry-table"><thead><tr><th>AGENT</th><th>MODEL</th><th class="num">TOKENS</th><th class="num">MS</th></tr></thead><tbody>
+    @for(r of telemetry();track r.agent.id){<tr><td [style.color]="agentColor(r.agent.name)">{{r.agent.name}}</td><td class="model" [title]="r.latest?.model ?? ''">{{r.latest ? modelName(r.latest.model) : '—'}}</td><td class="num">{{integer(r.latest?.totalTokens)}}</td><td class="num">{{integer(r.latest?.latencyMs)}}</td></tr>}
+    <tr class="sum-row"><td colspan="2">TOTAL</td><td class="num">{{integer(roundTokens())}}</td><td class="num">—</td></tr>
+  </tbody></table></div>
+</ng-template>
+
+<ng-template #positionTable let-items="items">
+  <div class="panel-head"><span>OPEN POSITIONS</span><span class="muted">{{items.length}} OPEN</span></div><div class="table-scroll"><table><thead><tr><th>AGENT</th><th>ASSET</th><th class="num">QTY</th><th class="num">AVG COST</th><th class="num">MARK VALUE</th><th class="num">U-P&L</th></tr></thead><tbody>
+    @for(p of items;track p.portfolioId + p.assetId){<tr><td [style.color]="agentColor(agentName(p.agentId))">{{agentName(p.agentId)}}</td><td>{{p.ticker}}</td><td class="num">{{qty(p.quantity)}}</td><td class="num">{{number(p.averagePrice)}}</td><td class="num">{{number(p.value)}}</td><td [class]="'num '+tone(p.unrealized)">{{signed(p.unrealized)}}</td></tr>}
+    @empty{<tr><td colspan="6" class="empty">Nenhuma posição aberta.</td></tr>}
+  </tbody></table></div>
+</ng-template>
+
+<ng-template #decisionTable let-items="items" let-compact="compact">
+  <div class="panel-head"><span>{{compact ? 'RECENT DECISIONS' : 'DECISION HISTORY'}}</span><span class="muted">LATEST FIRST</span></div><div class="table-scroll"><table><thead><tr><th>TIME</th><th>AGENT</th><th>ACT</th><th>ASSET</th><th class="num">QTY</th><th class="num">CONF.</th><th>STATUS</th>@if(!compact){<th>REASONING</th>}</tr></thead><tbody>
+    @for(r of items;track r.decision.id){<tr><td>{{compact ? time(r.decision.timestamp) : date(r.decision.timestamp)}}</td><td [style.color]="agentColor(agentName(r.decision.agentId))">{{agentName(r.decision.agentId)}}</td><td [class]="'action '+r.decision.action.toLowerCase()">{{r.decision.action}}</td><td>{{ticker(r.decision.assetId)}}</td><td class="num">{{qty(r.decision.quantity)}}</td><td class="num">{{number(r.decision.confidence)}}</td><td [class]="'decision-status '+r.status.toLowerCase()">{{compact && r.status === 'EXECUTED' ? 'EXEC' : r.status}}</td>@if(!compact){<td class="reason-cell">{{r.decision.reasoning}} @if(isBaseline(r)){<span class="muted">[BASELINE]</span>}@if(r.executionError){<span class="negative"> · {{r.executionError}}</span>}</td>}</tr>}
+    @empty{<tr><td [attr.colspan]="compact ? 7 : 8" class="empty">Nenhuma decisão registrada.</td></tr>}
+  </tbody></table></div>
+</ng-template>
