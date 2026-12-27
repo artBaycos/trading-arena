@@ -4,6 +4,7 @@ import com.arthurpinesi.tradingarena.application.port.out.AgentStrategy
 import com.arthurpinesi.tradingarena.domain.AgentAction
 import com.arthurpinesi.tradingarena.domain.AgentContext
 import com.arthurpinesi.tradingarena.domain.AgentDecision
+import com.arthurpinesi.tradingarena.domain.AgentUsage
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import java.util.Locale
@@ -86,7 +87,17 @@ class LlmAgentStrategy(
             assetId = assetId,
             quantity = quantity,
             confidence = confidence,
-            reasoning = reasoning
+            reasoning = reasoning,
+            usage = AgentUsage(
+                model = response.model,
+                inputTokens = response.usage.inputTokens
+                    .takeIf { it >= 0 },
+                outputTokens = response.usage.outputTokens
+                    .takeIf { it >= 0 },
+                totalTokens = response.usage.totalTokens
+                    .takeIf { it >= 0 },
+                latencyMs = response.usage.latencyMs
+            )
         )
     }
 }

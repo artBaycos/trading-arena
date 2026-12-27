@@ -13,7 +13,8 @@ data class AgentDecision(
     val assetId: UUID? = null,
     val quantity: BigDecimal = BigDecimal.ZERO,
     val timestamp: Instant = Instant.now(),
-    val id: UUID = UUID.randomUUID()
+    val id: UUID = UUID.randomUUID(),
+    val usage: AgentUsage? = null
 ) {
 
     init {
@@ -50,6 +51,7 @@ data class AgentDecision(
             }
         }
     }
+
 
     fun requiresExecution(): Boolean {
         return action != AgentAction.HOLD

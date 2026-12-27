@@ -48,7 +48,12 @@ class PostgresDecisionRepository(
             timestamp = decision.timestamp,
             status = result.status,
             executionError = result.executionError,
-            tradeId = result.tradeId
+            tradeId = result.tradeId,
+            model = result.decision.usage?.model,
+            inputTokens = result.decision.usage?.inputTokens,
+            outputTokens = result.decision.usage?.outputTokens,
+            totalTokens = result.decision.usage?.totalTokens,
+            latencyMs = result.decision.usage?.latencyMs
         )
 
         return repository.saveAndFlush(entity).toDomain()
@@ -112,7 +117,16 @@ class PostgresDecisionRepository(
                 quantity = quantity,
                 confidence = confidence,
                 reasoning = reasoning,
-                timestamp = timestamp
+                timestamp = timestamp,
+                usage = model?.let { modelName ->
+                    AgentUsage(
+                        model = modelName,
+                        inputTokens = inputTokens,
+                        outputTokens = outputTokens,
+                        totalTokens = totalTokens,
+                        latencyMs = requireNotNull(latencyMs)
+                    )
+                }
             ),
             status = status,
             tradeId = tradeId,
