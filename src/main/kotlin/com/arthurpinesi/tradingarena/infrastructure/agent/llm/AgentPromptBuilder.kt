@@ -25,6 +25,10 @@ class AgentPromptBuilder {
         - Never buy more than your available balance.
         - Never sell more than your available position.
         - Do not invent market information.
+        - Use only the provided market information.
+        - Historical candles represent completed hourly periods.
+        - Current market prices may differ from the latest candle close.
+        - Execution prices may differ from snapshot prices.
         - HOLD is a valid decision.
         - Review your previous decisions when available.
         - Learn from your previous reasoning and execution results.
@@ -56,6 +60,7 @@ class AgentPromptBuilder {
 
             appendLine("MARKET SNAPSHOT")
             appendLine("Timestamp: ${context.marketSnapshot.timestamp}")
+            appendLine("Currency: USDT")
 
             context.getAssets()
                 .sortedBy { it.ticker }
@@ -65,12 +70,59 @@ class AgentPromptBuilder {
                         context.marketSnapshot.getQuote(asset.id)
                     )
 
+                    appendLine()
                     appendLine("""
                         Asset: ${asset.ticker}
                         Current price: ${quote.price.toPlainString()}
                         24h high: ${quote.high.toPlainString()}
                         24h low: ${quote.low.toPlainString()}
                     """.trimIndent())
+
+                    val history = context.marketSnapshot
+                        .getHistory(asset.id)
+
+                    if (history == null) {
+
+                        appendLine("Historical candles unavailable.")
+
+                    } else {
+
+                        appendLine("HISTORICAL MARKET DATA")
+
+                        listOf(1, 4, 24).forEach { hours ->
+
+                            val change = history.changePercent(hours)
+
+                            appendLine(
+                                "${hours}h change: " +
+                                        (change?.let {
+                                            "${it.toPlainString()}%"
+                                        } ?: "Unavailable")
+                            )
+                        }
+
+                        appendLine(
+                            "Total candle volume: " +
+                                    history.totalVolume().toPlainString()
+                        )
+
+                        appendLine("Completed hourly candles:")
+                        appendLine("UTC,Open,High,Low,Close,Volume")
+
+                        history.candles.forEach { candle ->
+
+                            appendLine(
+                                listOf(
+                                    candle.openTime.toString(),
+                                    candle.open.toPlainString(),
+                                    candle.high.toPlainString(),
+                                    candle.low.toPlainString(),
+                                    candle.close.toPlainString(),
+                                    candle.volume.toPlainString()
+                                ).joinToString(",")
+                            )
+                        }
+                    }
                 }
 
             val portfolio = context.portfolio
@@ -100,7 +152,6 @@ class AgentPromptBuilder {
                 """.trimIndent())
             }
 
-            appendLine()
             appendLine()
             appendLine("YOUR RECENT DECISIONS")
             appendLine("Newest first.")
@@ -136,6 +187,7 @@ class AgentPromptBuilder {
                     appendLine()
                 }
             }
+
             appendLine("Make your trading decision now.")
         }
 }
