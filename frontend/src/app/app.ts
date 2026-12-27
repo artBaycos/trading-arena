@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, exhaustMap, finalize, forkJoin, merge, of, Subject, timer } from 'rxjs';
 import { ArenaApi } from './terminal/arena-api';
 import { ArenaSnapshot, Asset, Decision, EMPTY, INITIAL_CASH, agentUsage, calculateStandings, isNumber, lastRound, newest, sumKnown } from './terminal/arena-data';
+import { CandleChart } from './terminal/candle-chart/candle-chart';
 
 type Tab = 'ARENA' | 'MKT' | 'RANK' | 'PORT' | 'TRD' | 'AI' | 'MEM' | 'STAT' | 'SYS';
 type Sample = { time: number; price: number };
@@ -16,7 +17,7 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Pau
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CandleChart],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

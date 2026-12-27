@@ -153,9 +153,52 @@
           </div>
         }
         @case ('MKT') {
-          <div class="detail-grid">
-            <section class="panel chart-panel"><ng-container *ngTemplateOutlet="marketChart"></ng-container></section>
-            <section class="panel"><ng-container *ngTemplateOutlet="marketTable"></ng-container></section>
+
+          <section class="panel">
+
+            <div class="panel-head chart-head">
+
+              <select
+                [value]="chartAsset()?.ticker"
+                (change)="selectAsset($event)"
+                aria-label="Market asset">
+
+                @for (a of snapshot().assets; track a.id) {
+                  <option [value]="a.ticker">
+                    {{ a.ticker }}/USDT
+                  </option>
+                }
+
+              </select>
+
+              <span>MARKET ANALYTICS</span>
+
+              <span class="muted">
+                HISTORICAL OHLCV
+              </span>
+
+            </div>
+
+            <app-candle-chart
+              [ticker]="chartAsset()?.ticker ?? 'BTC'">
+            </app-candle-chart>
+
+          </section>
+
+          <div class="detail-grid spaced">
+
+            <section class="panel">
+              <ng-container
+                *ngTemplateOutlet="marketTable">
+              </ng-container>
+            </section>
+
+            <section class="panel chart-panel">
+              <ng-container
+                *ngTemplateOutlet="marketChart">
+              </ng-container>
+            </section>
+
           </div>
         }
         @case ('RANK') {

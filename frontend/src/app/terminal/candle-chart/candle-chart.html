@@ -1,0 +1,87 @@
+<div class="candle-terminal">
+
+  <div class="candle-toolbar">
+
+    <strong>{{ ticker }}/USDT</strong>
+
+    <span class="interval-label">
+      OHLCV / 1H
+    </span>
+
+    <div class="period-buttons">
+
+      @for (period of [24, 48, 168]; track period) {
+        <button
+          type="button"
+          [class.selected]="hours() === period"
+          (click)="selectPeriod(period)">
+          {{ period === 168 ? '7D' : period + 'H' }}
+        </button>
+      }
+
+      <button type="button" (click)="fitChart()">
+        FIT
+      </button>
+
+    </div>
+  </div>
+
+  <div class="market-indicators">
+
+    <div>
+      <span>1H CHANGE</span>
+      <strong [class]="tone(history()?.change1h)">
+        {{ signed(history()?.change1h) }}
+      </strong>
+    </div>
+
+    <div>
+      <span>4H CHANGE</span>
+      <strong [class]="tone(history()?.change4h)">
+        {{ signed(history()?.change4h) }}
+      </strong>
+    </div>
+
+    <div>
+      <span>24H CHANGE</span>
+      <strong [class]="tone(history()?.change24h)">
+        {{ signed(history()?.change24h) }}
+      </strong>
+    </div>
+
+    <div>
+      <span>VOL {{ hours() }}H / {{ ticker }}</span>
+      <strong>
+        {{ number(history()?.totalVolume) }}
+      </strong>
+    </div>
+
+  </div>
+
+  @if (loading()) {
+    <div class="candle-message">
+      LOADING MARKET HISTORY...
+    </div>
+  }
+
+  @if (error()) {
+    <div class="candle-message negative" role="alert">
+      {{ error() }}
+      @if (history()) {
+        — LAST VALID HISTORY
+      }
+    </div>
+  }
+
+  <div
+    #chartContainer
+    class="candle-container">
+  </div>
+
+  <div class="candle-footer">
+    <span>BINANCE / SPOT / UTC</span>
+    <span>{{ history()?.candles?.length ?? 0 }} CANDLES</span>
+    <span>COMPLETED CANDLES ONLY</span>
+  </div>
+
+</div>

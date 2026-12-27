@@ -111,3 +111,24 @@ export function agentUsage(decisions: Decision[], agentId: string) {
     knownTokenCount: usage.filter(u => isNumber(u.totalTokens)).length,
     avgLatency: latency.length ? latency.reduce((s, v) => s + v, 0) / latency.length : null };
 }
+export interface MarketCandle {
+  openTime: string;
+  closeTime: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface MarketHistory {
+  assetId: string;
+  ticker: string;
+  interval: string;
+  hours: number;
+  change1h: number | null;
+  change4h: number | null;
+  change24h: number | null;
+  totalVolume: number;
+  candles: MarketCandle[];
+}
