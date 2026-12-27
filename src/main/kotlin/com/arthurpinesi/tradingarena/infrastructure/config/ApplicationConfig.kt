@@ -76,15 +76,17 @@ class ApplicationConfig {
         assetRepository: AssetRepository,
         portfolioRepository: PortfolioRepository,
         positionRepository: PositionRepository,
-        transactionExecutor: TransactionExecutor
+        transactionExecutor: TransactionExecutor,
+        decisionRepository: DecisionRepository
     ): AgentContextService {
 
         return AgentContextService(
-            agentRepository,
-            assetRepository,
-            portfolioRepository,
-            positionRepository,
-            transactionExecutor
+            agentRepository = agentRepository,
+            assetRepository = assetRepository,
+            portfolioRepository = portfolioRepository,
+            positionRepository = positionRepository,
+            transactionExecutor = transactionExecutor,
+            decisionRepository = decisionRepository
         )
     }
 }

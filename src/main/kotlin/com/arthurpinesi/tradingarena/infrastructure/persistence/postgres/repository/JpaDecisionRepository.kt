@@ -3,6 +3,7 @@ package com.arthurpinesi.tradingarena.infrastructure.persistence.postgres.reposi
 import com.arthurpinesi.tradingarena.infrastructure.persistence.postgres.entity.AgentDecisionEntity
 import org.springframework.data.jpa.repository.JpaRepository
 import java.util.UUID
+import org.springframework.data.domain.Pageable
 
 interface JpaDecisionRepository :
     JpaRepository<AgentDecisionEntity, UUID> {
@@ -22,4 +23,9 @@ interface JpaDecisionRepository :
 
     fun findAllByOrderByTimestampAscIdAsc():
             List<AgentDecisionEntity>
+
+    fun findAllByAgentIdOrderByTimestampDescIdDesc(
+        agentId: UUID,
+        pageable: Pageable
+    ): List<AgentDecisionEntity>
 }

@@ -7,11 +7,15 @@ class AgentContext(
     val agentName: String,
     val marketSnapshot: MarketSnapshot,
     val portfolio: PortfolioSnapshot,
-    assets: List<Asset>
+    assets: List<Asset>,
+    recentDecisions: List<DecisionResult> = emptyList()
 ) {
 
-    private val assetsById =
-        assets.associateBy { it.id }
+    private val assetsById = assets.associateBy { it.id }
+
+    private val decisionHistory = recentDecisions
+        .sortedByDescending { it.decision.timestamp }
+        .take(10)
 
     init {
         require(agentName.isNotBlank()) {
@@ -23,21 +27,23 @@ class AgentContext(
         }
 
         require(assetsById.size == assets.size) {
-            "Context cannot contain duplicated assets"
+            "Duplicate assets"
         }
 
         require(
-            assetsById.keys ==
-                    marketSnapshot.getQuotes()
-                        .map { it.assetId }
-                        .toSet()
+            assetsById.keys == marketSnapshot
+                .getQuotes()
+                .map { it.assetId }
+                .toSet()
         ) {
-            "Assets must match market snapshot"
+            "Assets do not match market snapshot"
         }
 
         require(
             portfolio.getPositions().all { position ->
+
                 val asset = assetsById[position.assetId]
+
                 val quote = marketSnapshot.getQuote(
                     position.assetId
                 )
@@ -50,24 +56,32 @@ class AgentContext(
                         ) == 0
             }
         ) {
-            "Portfolio positions must match market snapshot"
+            "Portfolio positions do not match market snapshot"
+        }
+
+        require(
+            recentDecisions.all {
+                it.decision.agentId == agentId
+            }
+        ) {
+            "Decision history belongs to another agent"
         }
     }
 
     val roundId: UUID
         get() = marketSnapshot.roundId
 
-    fun getAssets(): List<Asset> {
-        return assetsById.values.toList()
-    }
+    fun getAssets(): List<Asset> =
+        assetsById.values.toList()
 
-    fun getAsset(assetId: UUID): Asset? {
-        return assetsById[assetId]
-    }
+    fun getAsset(assetId: UUID): Asset? =
+        assetsById[assetId]
 
-    fun getAssetByTicker(ticker: String): Asset? {
-        return assetsById.values.firstOrNull {
+    fun getAssetByTicker(ticker: String): Asset? =
+        assetsById.values.firstOrNull {
             it.ticker.equals(ticker, ignoreCase = true)
         }
-    }
+
+    fun getRecentDecisions(): List<DecisionResult> =
+        decisionHistory.toList()
 }

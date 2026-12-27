@@ -7,12 +7,28 @@ import com.arthurpinesi.tradingarena.infrastructure.persistence.postgres.reposit
 import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Repository
 import java.util.UUID
+import org.springframework.data.domain.PageRequest
 
 @Repository
 @Profile("postgres")
 class PostgresDecisionRepository(
     private val repository: JpaDecisionRepository
 ) : DecisionRepository {
+
+    override fun findRecentByAgentId(
+        agentId: UUID,
+        limit: Int
+    ): List<DecisionResult> {
+
+        require(limit > 0)
+
+        return repository
+            .findAllByAgentIdOrderByTimestampDescIdDesc(
+                agentId,
+                PageRequest.of(0, limit)
+            )
+            .map { it.toDomain() }
+    }
 
     override fun save(
         result: DecisionResult
