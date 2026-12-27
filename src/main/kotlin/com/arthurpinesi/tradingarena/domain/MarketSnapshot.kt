@@ -6,9 +6,15 @@ import java.util.UUID
 class MarketSnapshot(
     quotes: List<MarketQuote>,
     val timestamp: Instant = Instant.now(),
-    val roundId: UUID = UUID.randomUUID()
+    val roundId: UUID = UUID.randomUUID(),
+    histories: List<MarketHistory> = emptyList()
 ) {
-    private val quotesByAsset = quotes.associateBy { it.assetId }
+
+    private val quotesByAsset =
+        quotes.associateBy { it.assetId }
+
+    private val historiesByAsset =
+        histories.associateBy { it.assetId }
 
     init {
         require(quotes.isNotEmpty()) {
@@ -16,7 +22,23 @@ class MarketSnapshot(
         }
 
         require(quotesByAsset.size == quotes.size) {
-            "Market snapshot cannot contain duplicated assets"
+            "Duplicate asset quotes"
+        }
+
+        require(historiesByAsset.size == histories.size) {
+            "Duplicate asset histories"
+        }
+
+        require(historiesByAsset.keys.all {
+            quotesByAsset.containsKey(it)
+        }) {
+            "Market history without corresponding quote"
+        }
+
+        require(histories.all {
+            it.latest().closeTime.isBefore(timestamp)
+        }) {
+            "Market history contains future candles"
         }
     }
 
@@ -29,5 +51,18 @@ class MarketSnapshot(
     fun containsAsset(assetId: UUID): Boolean =
         quotesByAsset.containsKey(assetId)
 
-    fun size(): Int = quotesByAsset.size
+    fun size(): Int =
+        quotesByAsset.size
+
+    fun getHistory(assetId: UUID): MarketHistory? =
+        historiesByAsset[assetId]
+
+    fun getHistories(): List<MarketHistory> =
+        historiesByAsset.values.toList()
+
+    fun hasHistory(assetId: UUID): Boolean =
+        historiesByAsset.containsKey(assetId)
+
+    fun hasCompleteHistory(): Boolean =
+        historiesByAsset.keys == quotesByAsset.keys
 }

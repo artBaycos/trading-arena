@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import com.arthurpinesi.tradingarena.application.service.RiskValidator
 import com.arthurpinesi.tradingarena.application.service.AgentEngine
+import org.springframework.beans.factory.ObjectProvider
+import com.arthurpinesi.tradingarena.application.port.out.MarketHistoryProvider
 
 @Configuration
 class ApplicationConfig {
@@ -57,11 +59,14 @@ class ApplicationConfig {
     @Bean
     fun marketSnapshotService(
         assetRepository: AssetRepository,
-        marketDataProvider: MarketDataProvider
+        marketDataProvider: MarketDataProvider,
+        marketHistoryProvider: ObjectProvider<MarketHistoryProvider>
     ): MarketSnapshotService {
+
         return MarketSnapshotService(
-            assetRepository,
-            marketDataProvider
+            assetRepository = assetRepository,
+            marketDataProvider = marketDataProvider,
+            marketHistoryProvider = marketHistoryProvider.getIfAvailable()
         )
     }
 
