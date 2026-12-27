@@ -1,5 +1,6 @@
 package com.arthurpinesi.tradingarena.infrastructure.config
 
+import com.arthurpinesi.tradingarena.application.service.MarketSnapshotService
 import com.arthurpinesi.tradingarena.application.port.out.*
 import com.arthurpinesi.tradingarena.application.service.TradeService
 import org.springframework.context.annotation.Bean
@@ -25,6 +26,17 @@ class ApplicationConfig {
             tradeRepository,
             marketDataProvider,
             transactionExecutor
+        )
+    }
+
+    @Bean
+    fun marketSnapshotService(
+        assetRepository: AssetRepository,
+        marketDataProvider: MarketDataProvider
+    ): MarketSnapshotService {
+        return MarketSnapshotService(
+            assetRepository,
+            marketDataProvider
         )
     }
 }
