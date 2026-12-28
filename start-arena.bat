@@ -14,6 +14,7 @@ echo.
 REM JAVA
 set "JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1"
 set "PATH=%JAVA_HOME%\bin;%PATH%"
+set "ARENA_EQUITY_ENABLED=true"
 
 REM LOAD ENVIRONMENT
 echo [1/6] Loading environment variables...
