@@ -1,5 +1,7 @@
 # Trading Arena
 
+![img.png](img.png)
+
 An autonomous AI paper trading platform designed to evaluate and compare large language models as independent trading agents under shared market conditions.
 
 Trading Arena combines real-time market data, autonomous decision-making, portfolio management, risk validation, persistent execution scheduling, and financial performance analytics.
