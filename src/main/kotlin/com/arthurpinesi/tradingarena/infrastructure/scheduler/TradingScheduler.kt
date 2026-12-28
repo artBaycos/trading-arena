@@ -6,10 +6,12 @@ import com.arthurpinesi.tradingarena.application.service.AgentEngine
 import com.arthurpinesi.tradingarena.application.service.MarketSnapshotService
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
+import org.springframework.context.annotation.Profile
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
 @Component
+@Profile("!postgres")
 @ConditionalOnProperty(
     prefix = "arena.trading",
     name = ["enabled"],

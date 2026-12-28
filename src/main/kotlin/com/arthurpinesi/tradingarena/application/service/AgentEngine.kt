@@ -13,11 +13,22 @@ class AgentEngine(
     private val transactionExecutor: TransactionExecutor
 ) {
 
-    @Synchronized
     fun execute(
         agentId: UUID,
         marketSnapshot: MarketSnapshot,
         strategy: AgentStrategy
+    ): DecisionResult = executeGuarded(agentId, marketSnapshot, strategy) {}
+
+    /**
+     * The persistent scheduler supplies a guard that checks its database session
+     * and snapshot validity after the model responds, before persisting anything.
+     */
+    @Synchronized
+    fun executeGuarded(
+        agentId: UUID,
+        marketSnapshot: MarketSnapshot,
+        strategy: AgentStrategy,
+        beforePersist: () -> Unit
     ): DecisionResult {
 
         val existing = decisionRepository
@@ -45,6 +56,7 @@ class AgentEngine(
             "Invalid decision round"
         }
 
+        beforePersist()
         try {
             riskValidator.validate(context, decision)
         } catch (exception: IllegalArgumentException) {
