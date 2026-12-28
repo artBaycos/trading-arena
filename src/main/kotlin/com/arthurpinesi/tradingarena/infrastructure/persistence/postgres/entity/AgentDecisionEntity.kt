@@ -50,19 +50,19 @@ open class AgentDecisionEntity(
     open var tradeId: UUID? = null,
 
     @Column(name = "model")
-    var model: String? = null,
+    open var model: String? = null,
 
     @Column(name = "input_tokens")
-    var inputTokens: Long? = null,
+    open var inputTokens: Long? = null,
 
     @Column(name = "output_tokens")
-    var outputTokens: Long? = null,
+    open var outputTokens: Long? = null,
 
     @Column(name = "total_tokens")
-    var totalTokens: Long? = null,
+    open var totalTokens: Long? = null,
 
     @Column(name = "latency_ms")
-    var latencyMs: Long? = null
+    open var latencyMs: Long? = null
 
 
 
